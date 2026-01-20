@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PTE PRO Chat Widget v6 - AI Brain</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --orange: #ff6b35;
+            --teal: #00d4aa;
+            --green: #22c55e;
+            --white: #ffffff;
+            --grey-50: #f8fafc;
+            --grey-100: #f1f5f9;
+            --grey-200: #e2e8f0;
+            --grey-300: #cbd5e1;
+            --grey-400: #94a3b8;
+            --grey-500: #64748b;
+            --grey-600: #475569;
+            --grey-700: #334155;
+            --grey-800: #1e293b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        html { 
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
+            min-height: 100vh;
+        }
+
+        .demo-content { max-width: 800px; margin: 0 auto; padding: 60px 20px; }
+        .demo-content h1 { font-size: 2.5rem; color: var(--grey-800); margin-bottom: 16px; }
+        .demo-content p { color: var(--grey-600); font-size: 1.1rem; line-height: 1.7; margin-bottom: 20px; }
+        .demo-note { background: var(--white); border-left: 4px solid var(--primary); padding: 20px; border-radius: 8px; margin-top: 40px; }
+        .demo-note h3 { color: var(--primary); margin-bottom: 8px; }
+
+        /* Chat Launcher */
+        .chat-launcher { position: fixed; bottom: 24px; right: 24px; z-index: 9999; }
+        .launcher-btn {
+            width: 64px; height: 64px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 24px rgba(37, 99, 235, 0.4); transition: all 0.3s ease; position: relative;
+        }
+        .launcher-btn:hover { transform: scale(1.08); }
+        .launcher-btn svg { width: 28px; height: 28px; color: white; transition: all 0.3s ease; }
+        .launcher-btn .icon-chat { opacity: 1; transform: scale(1); }
+        .launcher-btn .icon-close { position: absolute; opacity: 0; transform: scale(0.5) rotate(-90deg); }
+        .launcher-btn.active .icon-chat { opacity: 0; transform: scale(0.5) rotate(90deg); }
+        .launcher-btn.active .icon-close { opacity: 1; transform: scale(1) rotate(0deg); }
+        .launcher-badge {
+            position: absolute; top: -4px; right: -4px; width: 24px; height: 24px;
+            background: var(--orange); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; font-weight: 700; color: white; border: 3px solid white;
+        }
+        .launcher-btn.active .launcher-badge { display: none; }
+        .launcher-tooltip {
+            position: absolute; right: 76px; top: 50%; transform: translateY(-50%);
+            background: var(--grey-800); color: white; padding: 10px 16px; border-radius: 8px;
+            font-size: 0.85rem; font-weight: 500; white-space: nowrap; opacity: 0; visibility: hidden; transition: all 0.3s ease;
+        }
+        .launcher-tooltip::after {
+            content: ''; position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
+            border: 6px solid transparent; border-left-color: var(--grey-800);
+        }
+        .launcher-btn:hover + .launcher-tooltip { opacity: 1; visibility: visible; }
+        .launcher-btn.active + .launcher-tooltip { display: none; }
+
+        /* Chat Widget */
+        .chat-widget {
+            position: fixed; bottom: 100px; right: 24px; width: 400px; height: 600px; max-height: calc(100vh - 140px);
+            background: var(--white); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.2); z-index: 9998;
+            opacity: 0; visibility: hidden; transform: translateY(20px) scale(0.95);
+            transform-origin: bottom right; transition: all 0.3s ease;
+        }
+        .chat-widget.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+
+        /* Header */
+        .chat-header { background: var(--primary); position: relative; }
+        .header-tabs { display: flex; padding: 10px 14px 0; }
+        .tab {
+            padding: 8px 18px; font-size: 0.85rem; font-weight: 500; color: rgba(255,255,255,0.7);
+            cursor: pointer; border-radius: 8px 8px 0 0; transition: all 0.2s ease;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .tab:hover { color: rgba(255,255,255,0.9); }
+        .tab.active { background: rgba(255,255,255,0.15); color: white; }
+        .tab svg { width: 16px; height: 16px; }
+        .header-close {
+            position: absolute; top: 10px; right: 10px; width: 30px; height: 30px;
+            background: rgba(255,255,255,0.1); border: none; border-radius: 8px; color: white;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .header-close:hover { background: rgba(255,255,255,0.2); }
+
+        /* Agent Bar */
+        .agent-bar { background: var(--primary); padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+        .agent-avatar { position: relative; width: 44px; height: 44px; }
+        .agent-avatar-img {
+            width: 100%; height: 100%; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);
+            object-fit: cover;
+        }
+        .agent-status {
+            position: absolute; bottom: 1px; right: 1px; width: 12px; height: 12px;
+            background: var(--green); border-radius: 50%; border: 2px solid var(--primary);
+        }
+        .agent-info { flex: 1; }
+        .agent-name { color: white; font-size: 0.9rem; font-weight: 600; }
+        .agent-title { color: rgba(255,255,255,0.9); font-size: 0.75rem; display: flex; align-items: center; gap: 6px; }
+        .online-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .header-menu {
+            width: 32px; height: 32px; background: rgba(255,255,255,0.1); border: none; border-radius: 8px;
+            color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative;
+        }
+        .header-menu:hover { background: rgba(255,255,255,0.2); }
+
+        /* Dropdown */
+        .dropdown-menu {
+            position: absolute; top: 100%; right: 0; margin-top: 8px; background: white; border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15); min-width: 200px; z-index: 100;
+            opacity: 0; visibility: hidden; transform: translateY(-10px); transition: all 0.2s ease;
+        }
+        .dropdown-menu.open { opacity: 1; visibility: visible; transform: translateY(0); }
+        .dropdown-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--grey-700);
+            font-size: 0.85rem; cursor: pointer; transition: background 0.2s ease; text-decoration: none;
+        }
+        .dropdown-item:first-child { border-radius: 12px 12px 0 0; }
+        .dropdown-item:last-child { border-radius: 0 0 12px 12px; }
+        .dropdown-item:hover { background: var(--grey-50); }
+        .dropdown-item svg { width: 18px; height: 18px; color: var(--grey-500); }
+        .dropdown-divider { height: 1px; background: var(--grey-200); margin: 4px 0; }
+
+        /* Chat Body */
+        .chat-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        .chat-view { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .chat-view.hidden { display: none !important; }
+        .help-view {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow-y: auto;
+            padding: 20px; background: var(--grey-50); display: none !important; z-index: 10;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+        .help-view.active { display: block !important; }
+
+        .help-section { margin-bottom: 24px; }
+        .help-section h3 { font-size: 0.9rem; font-weight: 600; color: var(--grey-800); margin-bottom: 12px; }
+        .login-btn-prominent {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white; padding: 14px 20px; border-radius: 12px; font-size: 0.95rem; font-weight: 600;
+            text-decoration: none; margin-bottom: 12px; transition: all 0.2s ease;
+        }
+        .login-btn-prominent:hover { transform: translateY(-2px); color: white; }
+        .login-btn-prominent svg { width: 20px; height: 20px; }
+        .signup-btn-prominent {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            background: linear-gradient(135deg, var(--orange) 0%, #e55a2b 100%);
+            color: white; padding: 14px 20px; border-radius: 12px; font-size: 0.95rem; font-weight: 600;
+            text-decoration: none; margin-bottom: 16px; transition: all 0.2s ease;
+        }
+        .signup-btn-prominent:hover { transform: translateY(-2px); color: white; }
+        .signup-btn-prominent svg { width: 20px; height: 20px; }
+        .help-link {
+            display: flex; align-items: center; gap: 10px; background: white; border-radius: 10px;
+            padding: 12px 14px; margin-bottom: 8px; text-decoration: none; color: var(--grey-700);
+            font-size: 0.85rem; border: 1px solid var(--grey-200); transition: all 0.2s ease;
+        }
+        .help-link:hover { border-color: var(--primary); color: var(--primary); }
+        .help-link svg { width: 18px; height: 18px; color: var(--grey-400); }
+        .help-link:hover svg { color: var(--primary); }
+        .help-card {
+            background: white; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+            cursor: pointer; transition: all 0.2s ease; border: 1px solid var(--grey-200);
+        }
+        .help-card:hover { border-color: var(--primary); }
+        .help-card h4 { font-size: 0.85rem; font-weight: 600; color: var(--grey-800); margin-bottom: 4px; }
+        .help-card p { font-size: 0.78rem; color: var(--grey-500); }
+
+        /* Messages */
+        .chat-messages { 
+            flex: 1; padding: 16px; overflow-y: auto; background: var(--grey-50); 
+            display: flex; flex-direction: column; gap: 14px;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+            overscroll-behavior: contain;
+        }
+        .date-separator { text-align: center; font-size: 0.72rem; color: var(--grey-500); padding: 6px 0; }
+        .message { display: flex; gap: 10px; max-width: 88%; animation: messageIn 0.3s ease-out; }
+        @keyframes messageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .message.bot { align-self: flex-start; }
+        .msg-avatar {
+            width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+        }
+        .msg-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .msg-avatar.user-avatar { background: var(--grey-200); display: flex; align-items: center; justify-content: center; }
+        .msg-avatar.user-avatar svg { width: 16px; height: 16px; color: var(--grey-500); }
+        .msg-wrapper { display: flex; flex-direction: column; gap: 3px; }
+        .msg-sender { font-size: 0.7rem; color: var(--grey-500); padding-left: 4px; display: flex; align-items: center; gap: 5px; }
+        .msg-sender .bot-badge { background: var(--primary); color: white; font-size: 0.6rem; padding: 1px 5px; border-radius: 4px; font-weight: 600; }
+        .msg-content { padding: 10px 14px; border-radius: 14px; font-size: 0.85rem; line-height: 1.5; color: var(--grey-800); }
+        .message.bot .msg-content { background: var(--white); border: 1px solid var(--grey-200); border-radius: 14px 14px 14px 4px; }
+        .message.user .msg-content { background: var(--primary); color: white; border-radius: 14px 14px 4px 14px; }
+        .msg-status { font-size: 0.65rem; color: var(--grey-400); text-align: right; padding-right: 4px; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
+
+        /* Quick Replies */
+        .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .quick-reply {
+            background: var(--grey-50); border: 1px solid var(--grey-200); padding: 6px 12px; border-radius: 16px;
+            font-size: 0.75rem; color: var(--primary); cursor: pointer; transition: all 0.2s ease; font-weight: 500;
+        }
+        .quick-reply:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Typing */
+        .typing-indicator { display: flex; gap: 4px; padding: 10px 14px; background: var(--white); border: 1px solid var(--grey-200); border-radius: 14px 14px 14px 4px; width: fit-content; }
+        .typing-indicator span { width: 7px; height: 7px; background: var(--grey-400); border-radius: 50%; animation: typing 1.4s ease-in-out infinite; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-5px); } }
+
+        /* Input */
+        .chat-input-area { padding: 12px 14px; background: var(--white); border-top: 1px solid var(--grey-200); }
+        .input-wrapper { display: flex; align-items: center; gap: 10px; background: var(--grey-50); border: 1px solid var(--grey-200); border-radius: 12px; padding: 6px 10px; }
+        .input-wrapper:focus-within { border-color: var(--primary); }
+        .chat-input { 
+            flex: 1; border: none; background: transparent; padding: 8px 4px; 
+            font-size: 16px; outline: none; color: var(--grey-800);
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .chat-input::placeholder { color: var(--grey-400); }
+        .input-actions { display: flex; align-items: center; gap: 2px; }
+        .input-btn { width: 32px; height: 32px; border: none; background: transparent; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--grey-400); transition: all 0.2s ease; position: relative; }
+        .input-btn:hover { background: var(--grey-100); color: var(--grey-600); }
+        .send-btn { background: var(--primary); color: white; }
+        .send-btn:hover { background: var(--primary-dark); color: white; }
+
+        /* Emoji Picker */
+        .emoji-picker { position: absolute; bottom: 100%; right: 0; margin-bottom: 8px; background: white; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.15); padding: 12px; width: 280px; z-index: 100; opacity: 0; visibility: hidden; transform: translateY(10px); transition: all 0.2s ease; }
+        .emoji-picker.open { opacity: 1; visibility: visible; transform: translateY(0); }
+        .emoji-picker-header { font-size: 0.75rem; font-weight: 600; color: var(--grey-500); margin-bottom: 10px; text-transform: uppercase; }
+        .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+        .emoji-btn { width: 32px; height: 32px; border: none; background: transparent; border-radius: 6px; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+        .emoji-btn:hover { background: var(--grey-100); }
+
+        /* Message Styling */
+        .msg-content a { color: var(--primary); text-decoration: none; font-weight: 500; }
+        .msg-content a:hover { text-decoration: underline; }
+        .message.user .msg-content a { color: white; text-decoration: underline; }
+        .msg-content strong { font-weight: 600; }
+        .msg-content ul, .msg-content ol { margin: 8px 0; padding-left: 18px; }
+        .msg-content ul li, .msg-content ol li { margin-bottom: 4px; }
+
+        .feature-card { background: var(--grey-50); border-radius: 8px; padding: 10px 12px; margin-top: 8px; border-left: 3px solid var(--orange); }
+        .feature-card.teal { border-left-color: var(--teal); }
+        .feature-card.blue { border-left-color: var(--primary); }
+        .feature-card h4 { font-size: 0.8rem; font-weight: 600; color: var(--grey-800); margin-bottom: 4px; }
+        .feature-card p { font-size: 0.78rem; color: var(--grey-600); line-height: 1.45; }
+        .feature-card ul { margin: 4px 0 0 0; padding-left: 14px; font-size: 0.78rem; color: var(--grey-600); }
+        .feature-card ul li { margin-bottom: 2px; }
+
+        .cta-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--primary); color: #ffffff !important; padding: 8px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 500; text-decoration: none; margin-top: 10px; }
+        .cta-btn:hover { background: var(--primary-dark); color: #ffffff !important; text-decoration: none; }
+        .cta-btn.orange { background: var(--orange); }
+        .cta-btn.orange:hover { background: #e55a2b; }
+        .cta-btn.teal { background: var(--teal); }
+        .cta-btn.teal:hover { background: #00b894; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+        .stat-item { background: var(--grey-50); border-radius: 6px; padding: 8px; text-align: center; }
+        .stat-item .number { font-size: 1rem; font-weight: 700; color: var(--primary); display: block; }
+        .stat-item .label { font-size: 0.65rem; color: var(--grey-500); text-transform: uppercase; }
+        .price-tag { display: inline-block; background: var(--teal); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; margin-right: 4px; }
+        .highlight-box { background: linear-gradient(135deg, rgba(37,99,235,0.08), rgba(37,99,235,0.03)); border: 1px solid rgba(37,99,235,0.15); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+        .highlight-box p { font-size: 0.8rem; color: var(--grey-700); margin: 0; }
+
+        .chat-messages::-webkit-scrollbar, .help-view::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb, .help-view::-webkit-scrollbar-thumb { background: var(--grey-300); border-radius: 2px; }
+
+        .powered-by { text-align: center; padding: 6px; font-size: 0.65rem; color: var(--grey-400); background: var(--grey-50); border-top: 1px solid var(--grey-100); }
+        .powered-by a { color: var(--primary); text-decoration: none; font-weight: 500; }
+
+        @media (max-width: 480px) {
+            .chat-widget { 
+                width: 100%; 
+                right: 0; 
+                bottom: 0; 
+                left: 0;
+                height: 100vh; 
+                height: 100dvh;
+                max-height: none; 
+                border-radius: 0;
+            }
+            .chat-launcher { bottom: 20px; right: 20px; }
+            .launcher-btn { width: 60px; height: 60px; }
+            .launcher-btn svg { width: 26px; height: 26px; }
+            .launcher-tooltip { display: none; }
+            .launcher-badge { width: 22px; height: 22px; font-size: 0.7rem; }
+            
+            .header-tabs { padding: 8px 12px 0; }
+            .tab { padding: 8px 14px; font-size: 0.8rem; }
+            .header-close { width: 36px; height: 36px; }
+            
+            .agent-bar { padding: 12px 14px; }
+            .agent-avatar { width: 40px; height: 40px; }
+            .agent-name { font-size: 0.85rem; }
+            .agent-title { font-size: 0.7rem; }
+            .header-menu { width: 36px; height: 36px; }
+            
+            .dropdown-menu { min-width: 180px; }
+            .dropdown-item { padding: 14px 16px; font-size: 0.9rem; }
+            
+            .chat-messages { padding: 12px; gap: 12px; }
+            .message { max-width: 92%; }
+            .msg-avatar { width: 28px; height: 28px; }
+            .msg-content { padding: 10px 12px; font-size: 0.9rem; }
+            .msg-sender { font-size: 0.68rem; }
+            .quick-reply { padding: 8px 14px; font-size: 0.8rem; }
+            
+            .chat-input-area { padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+            .input-wrapper { padding: 4px 8px; }
+            .chat-input { padding: 10px 6px; font-size: 16px; }
+            .input-btn { width: 40px; height: 40px; }
+            .send-btn svg { width: 20px; height: 20px; }
+            
+            .emoji-picker { 
+                position: fixed;
+                bottom: 70px;
+                right: 10px;
+                left: 10px;
+                width: auto;
+                max-height: 200px;
+                overflow-y: auto;
+            }
+            .emoji-grid { grid-template-columns: repeat(8, 1fr); gap: 2px; }
+            .emoji-btn { width: 36px; height: 36px; font-size: 1.3rem; }
+            
+            .help-view { padding: 16px; }
+            .help-section h3 { font-size: 0.85rem; }
+            .login-btn-prominent, .signup-btn-prominent { padding: 16px 18px; font-size: 1rem; }
+            .help-link { padding: 14px 16px; font-size: 0.9rem; }
+            .help-card { padding: 14px; }
+            .help-card h4 { font-size: 0.9rem; }
+            .help-card p { font-size: 0.8rem; }
+            
+            .cta-btn { padding: 10px 16px; font-size: 0.85rem; }
+            .feature-card { padding: 12px 14px; }
+            .feature-card h4 { font-size: 0.85rem; }
+            .feature-card p, .feature-card ul { font-size: 0.82rem; }
+            
+            .powered-by { padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+        }
+        
+        /* Tablet / Large phones */
+        @media (min-width: 481px) and (max-width: 768px) {
+            .chat-widget { 
+                width: 380px; 
+                height: 550px;
+                right: 16px;
+                bottom: 90px;
+            }
+            .chat-launcher { bottom: 20px; right: 20px; }
+        }
+        
+        /* Landscape mobile */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .chat-widget {
+                width: 100%;
+                height: 100vh;
+                height: 100dvh;
+                right: 0;
+                bottom: 0;
+                left: 0;
+                border-radius: 0;
+            }
+            .chat-messages { max-height: calc(100vh - 200px); }
+            .help-view { max-height: calc(100vh - 140px); }
+        }
+        
+        /* Touch device optimizations */
+        @media (hover: none) and (pointer: coarse) {
+            .launcher-btn:hover { transform: none; }
+            .launcher-btn:active { transform: scale(0.95); }
+            .quick-reply { min-height: 44px; display: flex; align-items: center; }
+            .help-card { min-height: 60px; }
+            .dropdown-item { min-height: 48px; display: flex; align-items: center; }
+            .input-btn { min-width: 44px; min-height: 44px; }
+            .tab { min-height: 40px; display: flex; align-items: center; }
+        }
+        
+        /* Notched phones (iPhone X+) safe areas */
+        @supports (padding: max(0px)) {
+            @media (max-width: 480px) {
+                .chat-widget {
+                    padding-top: env(safe-area-inset-top);
+                }
+                .chat-input-area {
+                    padding-bottom: max(12px, env(safe-area-inset-bottom));
+                }
+            }
+        }
+        
+        /* Very small phones */
+        @media (max-width: 360px) {
+            .chat-messages { padding: 10px; }
+            .msg-content { padding: 8px 10px; font-size: 0.85rem; }
+            .agent-name { font-size: 0.8rem; }
+            .tab { padding: 6px 10px; font-size: 0.75rem; }
+            .quick-reply { padding: 6px 10px; font-size: 0.75rem; }
+            .help-card h4 { font-size: 0.82rem; }
+        }
+        
+        /* High DPI screens */
+        @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+            .agent-avatar-img, .msg-avatar img {
+                image-rendering: -webkit-optimize-contrast;
+            }
+        }
+    </style>
+</head>
+<body>
+
+                         <div class="demo-note" style="margin-top:15px;">
+            <h3>💬 Commands</h3>
+            <ul style="margin-top:10px;margin-left:20px;line-height:1.8;">
+                <li><code>/ai</code> - Check AI configuration status</li>
+                <li><code>test ai</code> - Test if AI fallback is working</li>
+                <li><code>/admin</code> - Open admin panel</li>
+                <li><code>/memory</code> - See conversation memory</li>
+                <li><code>/debug</code> - Show system status</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Chat Launcher -->
+    <div class="chat-launcher">
+        <button class="launcher-btn" id="launcherBtn">
+            <svg class="icon-chat" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <svg class="icon-close" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+            <span class="launcher-badge">1</span>
+        </button>
+        <div class="launcher-tooltip">Chat with us! 👋</div>
+    </div>
+
+    <!-- Chat Widget -->
+    <div class="chat-widget" id="chatWidget">
+        <div class="chat-header">
+            <div class="header-tabs">
+                <div class="tab active" id="tabChat">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    Chat
+                </div>
+                <div class="tab" id="tabHelp">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    Help
+                </div>
+            </div>
+            <button class="header-close" id="closeBtn">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+
+        <div class="agent-bar">
+            <div class="agent-avatar">
+                <img class="agent-avatar-img" id="headerAgentImg" src="" alt="Support Agent">
+                <span class="agent-status"></span>
+            </div>
+            <div class="agent-info">
+                <div class="agent-name" id="headerAgentName">PTE PRO Support</div>
+                <div class="agent-title"><span class="online-dot"></span> <span id="onlineStatus">Online</span></div>
+            </div>
+            <button class="header-menu" id="menuBtn">
+                <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg>
+                <div class="dropdown-menu" id="dropdownMenu">
+                    <a href="https://portal.ptepro.com.au/signin" target="_blank" class="dropdown-item">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                        My Account
+                    </a>
+                    <a href="https://portal.ptepro.com.au/signup" target="_blank" class="dropdown-item">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        Create Account
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="https://ptepro.com.au/pricing/" target="_blank" class="dropdown-item">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        View Pricing
+                    </a>
+                    <a href="https://ptepro.com.au/features/" target="_blank" class="dropdown-item">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        Features
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a href="https://ptepro.com.au/contact-us/" target="_blank" class="dropdown-item">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        Contact Support
+                    </a>
+                    <div class="dropdown-item" id="clearChatBtn">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        Clear Chat
+                    </div>
+                </div>
+            </button>
+        </div>
+
+        <div class="chat-body">
+            <div class="chat-view" id="chatView">
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-input-area">
+                    <div class="input-wrapper">
+                        <input type="text" class="chat-input" id="userInput" placeholder="Compose your message..." autocomplete="off">
+                        <div class="input-actions">
+                            <button class="input-btn" id="emojiBtn">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <div class="emoji-picker" id="emojiPicker">
+                                    <div class="emoji-picker-header">Quick Emojis</div>
+                                    <div class="emoji-grid" id="emojiGrid"></div>
+                                </div>
+                            </button>
+                            <button class="input-btn send-btn" id="sendBtn">
+                                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="help-view" id="helpView">
+                <div class="help-section">
+                    <h3>🚀 Get Started</h3>
+                    <a href="https://portal.ptepro.com.au/signin" target="_blank" class="login-btn-prominent">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                        Login to Portal
+                    </a>
+                    <a href="https://portal.ptepro.com.au/signup" target="_blank" class="signup-btn-prominent">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                        Create Free Account
+                    </a>
+                </div>
+                <div class="help-section">
+                    <h3>🔗 Quick Links</h3>
+                    <a href="https://ptepro.com.au/pricing/" target="_blank" class="help-link">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        View Pricing Plans
+                    </a>
+                    <a href="https://ptepro.com.au/features/" target="_blank" class="help-link">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        Explore Features
+                    </a>
+                </div>
+                <div class="help-section">
+                    <h3>❓ Common Questions</h3>
+                    <div class="help-card" data-question="How do I create an account?"><h4>How do I create an account?</h4><p>Learn how to sign up for PTE PRO</p></div>
+                    <div class="help-card" data-question="What are the prices?"><h4>What are the pricing plans?</h4><p>View our $55, $70, and $110 plans</p></div>
+                    <div class="help-card" data-question="I forgot my password"><h4>I forgot my password</h4><p>Reset your account password</p></div>
+                    <div class="help-card" data-question="Why should I use PTE PRO?"><h4>Why choose PTE PRO?</h4><p>Learn about our unique features</p></div>
+                </div>
+                <div class="help-section">
+                    <h3>📞 Contact Us</h3>
+                    <a href="/cdn-cgi/l/email-protection#026b6c646d4272766772706d2c616d6f2c6377" class="help-link">
+                        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        <span class="__cf_email__" data-cfemail="3f565159507f4f4b5a4f4d50115c5052115e4a">[email&#160;protected]</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="powered-by">Powered by <a href="https://ptepro.com.au" target="_blank">PTE PRO</a></div>
+    </div>
+
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+        // Agents with AI avatar images
+        const agents = [
+            { name: 'Alex', color: '4facfe', img: 'https://ui-avatars.com/api/?name=Alex&background=4facfe&color=fff&size=150&bold=true' },
+            { name: 'Sarah', color: 'f093fb', img: 'https://ui-avatars.com/api/?name=Sarah&background=f093fb&color=fff&size=150&bold=true' },
+            { name: 'Michael', color: '667eea', img: 'https://ui-avatars.com/api/?name=Michael&background=667eea&color=fff&size=150&bold=true' },
+            { name: 'Emma', color: '43e97b', img: 'https://ui-avatars.com/api/?name=Emma&background=43e97b&color=fff&size=150&bold=true' },
+            { name: 'David', color: 'fa709a', img: 'https://ui-avatars.com/api/?name=David&background=fa709a&color=fff&size=150&bold=true' }
+        ];
+        const agent = agents[Math.floor(Math.random() * agents.length)];
+        
+        // Fallback for broken images
+        function handleImgError(img) {
+            img.onerror = null;
+            img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#' + agent.color + '"/><text x="50" y="65" font-size="45" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-weight="bold">' + agent.name[0] + '</text></svg>');
+        }
+
+        // Emojis
+        const emojis = ['👋','😊','🎉','👍','🙏','❤️','🔥','✅','⭐','💯','🚀','💪','🤔','😄','🎯','📚'];
+
+        // ================================================================
+        // KNOWLEDGE BASE - Organized by Category
+        // ================================================================
+        // Categories:
+        // 1. GREETINGS & CONVERSATIONS - hi, bye, how are you, etc.
+        // 2. PRICING & PAYMENT - plans, payment methods, refunds
+        // 3. FEATURES & TOOLS - AI tools, predictions, mock tests
+        // 4. PTE SECTIONS - speaking, writing, reading, listening
+        // 5. PREPARATION & STUDY - time needed, study tips, targets
+        // 6. EXAM INFO & LOGISTICS - format, test centers, exam day
+        // 7. SUPPORT & TECHNICAL - contact, login, technical issues
+        // ================================================================
+        
+        const kb = {
+            // =====================
+            // 1. GREETINGS & CONVERSATIONS
+            // =====================
+            how_are_you: { cat: 'greetings', kw: ['how are you','how you doing','how r u','hows it going','how is it going','whats up','what\'s up','wassup','sup','how do you do','you good','are you good','hows your day','how\'s your day','hw r u','hw are you'], msg: `I'm doing great, thanks for asking! 😊<br><br>Ready to help you with your PTE prep. How about you - how's the studying going?`, qr: ['Need help with something','Just browsing','Tell me about PTE PRO'] },
+            
+            who_are_you: { kw: ['who are you','what are you','are you real','are you human','are you a bot','are you ai','real person','talking to','hu r u','who r u'], msg: `I'm part of the PTE PRO support team! 👋<br><br>I'm here to answer your questions about our platform, help with account stuff, or give you tips for your PTE prep. Think of me as your friendly study buddy!<br><br>What can I help you with?`, qr: ['Pricing','Features','Create account'] },
+            
+            good_morning: { kw: ['good morning','morning','gm','gud morning','gd morning'], msg: `Good morning! ☀️ Hope you're having a great start to your day!<br><br>Ready to smash some PTE practice today? What can I help you with?`, qr: ['Start practicing','Pricing','Features'] },
+            
+            good_night: { kw: ['good night','goodnight','gn','going to sleep','going to bed','gud night','gd night'], msg: `Good night! 🌙 Get some good rest - sleep is super important for memory and learning!<br><br>Come back tomorrow and let's crush some PTE practice. Sweet dreams! 😴`, qr: [] },
+            
+            how_is_prep: { kw: ['how is my prep','am i ready','ready for exam','how am i doing','my progress','check progress','redy for exam','preperation','prepartion'], msg: `Great question! The best way to know where you stand is to take a mock test 📝<br><br>Our mocks are scored just like the real PTE, so you'll get a realistic picture of your current level. Most students aim to score 5-10 points above their target consistently before booking the real exam.<br><br>Have you taken a mock test yet?<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Take Mock Test</a>`, qr: ['Mock test info','Scoring system','Book exam tips'] },
+            
+            feeling_nervous: { kw: ['nervous','scared','anxious','worried','stress','stressed','panic','fear','frightened','exam fear','nervos','anxous','worreid','streesed'], msg: `Hey, it's totally normal to feel nervous! 🤗<br><br>Here's what helps:<br>• Take lots of mock tests - familiarity reduces anxiety<br>• Practice daily, even just 30 mins<br>• Get good sleep before the exam<br>• Remember: you can always retake it!<br><br>92% of our dedicated users pass. You've got this! 💪<br><br>What specific area are you most worried about?`, qr: ['Speaking tips','Writing tips','Mock tests'] },
+            
+            just_browsing: { kw: ['just browsing','just looking','looking around','checking out','exploring','see what you have','jst browsing','jus looking'], msg: `No worries, take your time! 😊<br><br>Feel free to ask me anything. I'm here if you have questions about pricing, features, or how PTE PRO can help with your prep.<br><br>Or you can just sign up free and explore the platform yourself!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Explore Free</a>`, qr: ['Pricing','Features','Why PTE PRO?'] },
+            
+            ok_thanks: { kw: ['ok','okay','k','alright','got it','understood','i see','makes sense','cool','nice','great','awesome','perfect','okk','oky','alrght','understod'], msg: `Awesome! 👍 Let me know if you have any other questions. I'm happy to help!`, qr: ['More questions','Start practicing'] },
+            
+            one_month_enough: { kw: ['1 month enough','one month enough','is 1 month','is one month','30 days enough','month sufficient','1 month plan','mnth enough','month enugh','month enogh'], msg: `It really depends on where you're starting from! 🤔<br><br><strong>1 month is usually enough if:</strong><br>• Your English is already decent (can watch English movies without subtitles)<br>• You're targeting 50-65 score<br>• You can practice 2-3 hours daily<br><br><strong>You might need more time if:</strong><br>• You're targeting 79+ (skilled migration)<br>• English isn't your strong point<br>• You can only practice 1 hour or less daily<br><br>My advice? Take a free mock test first - it'll show exactly where you stand. Then you can decide! Most of our successful 79+ students practice for 4-6 weeks.<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Take Free Mock Test</a>`, qr: ['Which plan for me?','Target 79+','Target 65'] },
+            
+            how_long_prepare: { kw: ['how long','how many days','how many weeks','how much time','time needed','preparation time','enough time','days required','weeks required','duration','hw long','hw much time','prepration time','prepartion time'], msg: `Good question! Here's a rough guide 📅<br><br><strong>1-2 weeks:</strong> If your English is strong and you just need exam familiarity<br><br><strong>2-4 weeks:</strong> Most common! Good for intermediate English, targeting 65+<br><br><strong>4-8 weeks:</strong> If you're targeting 79+ or need to improve specific skills<br><br><strong>2-3 months:</strong> If you're starting from scratch or targeting 79+ from a lower level<br><br>The key is consistent daily practice, not just total days. 1 hour every day beats 7 hours on weekends!<br><br>Want to know where you stand? Take a mock test - it's free!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Check My Level</a>`, qr: ['Which plan?','Mock test info','Study tips'] },
+            
+            which_plan: { kw: ['which plan','what plan','recommend plan','best plan','plan should i','plan for me','choose plan','select plan','plan suggestion','wich plan','wat plan','reccomend plan','recomend plan'], msg: `Let me help you pick! 🎯<br><br><strong>1 Week ($55)</strong> - Best if:<br>• Your exam is very soon<br>• You just need last-minute practice<br>• English is already strong<br><br><strong>2 Weeks ($70)</strong> - Best if:<br>• You have some time but not heaps<br>• You're targeting 65 or below<br>• You can practice 2+ hours daily<br><br><strong>1 Month ($110)</strong> - Best if:<br>• You're targeting 79+<br>• You want proper preparation time<br>• Most popular choice! Best value too 💰<br><br>Honestly, most students go with 1 month - gives you enough time without rushing, and you can always extend if needed.<br><br>What score are you targeting?`, qr: ['Target 79+','Target 65','Start free first'] },
+            
+            target_79: { kw: ['target 79','need 79','want 79','aiming 79','79 score','79+','skilled migration','79 plus','targetting 79','targt 79','ned 79','skilld migration','pr points','migration points'], msg: `Targeting 79+? That's the skilled migration score! 🎯<br><br>Real talk - 79 is challenging but totally doable. Here's what I'd suggest:<br><br>• <strong>Time:</strong> Give yourself at least 4 weeks, ideally 6-8 if possible<br>• <strong>Daily practice:</strong> 2-3 hours minimum<br>• <strong>Focus areas:</strong> Speaking fluency and Write From Dictation are key!<br>• <strong>Mock tests:</strong> Aim to score 82-85 consistently before booking real exam<br><br>Our Mother Tongue Detector is super helpful for 79+ - it finds subtle pronunciation issues that cost marks.<br><br>92% of our dedicated users hit their target. You can do this! 💪<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn orange">Start Preparing</a>`, qr: ['Study tips','Which plan?','Speaking tips'] },
+            
+            target_65: { kw: ['target 65','need 65','want 65','aiming 65','65 score','65 points','targetting 65','targt 65','ned 65'], msg: `65 is a great target - very achievable! 🎯<br><br>For 65, here's what I'd suggest:<br><br>• <strong>Time:</strong> 2-4 weeks is usually enough<br>• <strong>Daily practice:</strong> 1-2 hours<br>• <strong>Focus:</strong> Get comfortable with all question types, practice timing<br><br>The key is consistency. Even 1 hour daily for 2 weeks is better than cramming!<br><br>Take a mock test first to see where you're at - you might be closer than you think!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Take Free Mock</a>`, qr: ['Which plan?','Mock tests','Study tips'] },
+            
+            target_50: { kw: ['target 50','need 50','want 50','aiming 50','50 score','50 points','basic score','targetting 50','targt 50','ned 50'], msg: `50 is definitely achievable! 👍<br><br>This is a basic competency score, so if your English is okay for daily conversation, you're probably not far off.<br><br>• <strong>Time:</strong> 1-2 weeks of focused practice<br>• <strong>Focus:</strong> Learn the question formats, practice timing<br>• <strong>The 1 week plan ($55) might be enough for you!<br><br>Take a mock test and see where you stand. You might surprise yourself!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Start Free</a>`, qr: ['Take mock test','1 week plan'] },
+            
+            study_tips: { kw: ['study tip','tips','advice','how to study','study guide','prepare better','improve','get better','suggestion','studay tip','studt tips','advise','advic','sugestion'], msg: `Here are my top tips for PTE success! 📚<br><br><strong>1. Practice daily</strong> - Even 30 mins beats skipping days<br><br><strong>2. Focus on weak areas</strong> - Take a mock test first, then target what needs work<br><br><strong>3. Master Write From Dictation</strong> - It's worth tons of marks!<br><br><strong>4. Don't memorize templates</strong> - Our Template Penalty Alert will warn you if you're at risk<br><br><strong>5. Practice speaking OUT LOUD</strong> - Reading silently won't help pronunciation<br><br><strong>6. Take mock tests weekly</strong> - Track your progress and build exam stamina<br><br>And honestly? Don't overthink it. Consistent practice beats everything else!<br><br>What area do you want to focus on?`, qr: ['Speaking tips','Writing tips','Mock tests'] },
+            
+            when_book_exam: { kw: ['when book','when should i book','book exam','schedule exam','exam date','when to take','ready for exam','wen book','scedule exam','exm date'], msg: `Great question! Here's my advice 📅<br><br><strong>Book your exam when:</strong><br>• You're scoring 5-10 points ABOVE your target in mock tests consistently<br>• You've done at least 3-4 full mock tests<br>• You feel comfortable with timing on all sections<br><br>Don't book too early - pressure is real! But also don't keep postponing forever 😅<br><br>Most students book 2-3 weeks in advance once they're hitting their target scores consistently.<br><br>Have you taken a mock test yet?<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Take Mock Test</a>`, qr: ['Mock tests','Target 79+','Target 65'] },
+            
+            can_i_pass: { kw: ['can i pass','will i pass','able to pass','possible to pass','chance of passing','pass the exam'], msg: `I believe in you! 💪<br><br>Here's the thing - 92% of our dedicated users pass their PTE. The key word is "dedicated" - meaning consistent daily practice.<br><br>Whether you'll pass depends on:<br>• Your current English level<br>• How much time you have<br>• How consistently you practice<br><br>But here's the good news - PTE is very learnable! Unlike IELTS, it's computer-marked so there's no subjectivity. Practice the right way, and you WILL improve.<br><br>Take a mock test to see where you stand, then we can plan from there!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Check My Level</a>`, qr: ['Take mock test','Study tips','Which plan?'] },
+            
+            new_to_pte: { kw: ['new to pte','first time','beginner','dont know pte','don\'t know pte','never taken','what is pte','pte means','pte full form','explain pte','about pte','pte exam','nw to pte','frist time','begnner','beginer','wat is pte','wht is pte','pte ful form','abut pte','abot pte'], msg: `Welcome! Let me give you the quick rundown 😊<br><br><strong>PTE Academic</strong> is a computer-based English test accepted for:<br>• Australian PR & visa applications<br>• University admissions worldwide<br>• Professional registration (nursing, etc.)<br><br><strong>The test has 4 sections:</strong><br>• Speaking & Writing (54-67 mins)<br>• Reading (29-30 mins)<br>• Listening (30-43 mins)<br><br><strong>Scores:</strong> 10-90 points. Common targets are 50, 65, or 79+<br><br><strong>Results:</strong> Usually within 48 hours! (Much faster than IELTS)<br><br>The best part? It's computer-marked, so no examiner bias. Practice the right techniques and you WILL improve!<br><br>Want me to explain any section in detail?<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Start Learning</a>`, qr: ['Speaking section','Writing section','Score requirements','How to prepare'] },
+            
+            one_week_enough: { kw: ['1 week enough','one week enough','is 1 week','is one week','7 days enough','week sufficient','only 1 week','only one week','just 1 week','just one week','clear in 1 week','pass in 1 week','pass in one week','clear in one week','1 wek enough','one wek enough','1 week enuf','one week enuf','7 days enuf','can i pass in 1 week','can i clear in 1 week','wil 1 week','will one week'], msg: `Honest answer? It depends! 🤔<br><br><strong>1 week CAN be enough if:</strong><br>• Your English is already strong (think: comfortable watching English shows without subtitles)<br>• You're targeting 50-65 score<br>• You can dedicate 4-5 hours DAILY this week<br>• You just need to learn the exam format<br><br><strong>1 week is probably NOT enough if:</strong><br>• You're targeting 79+<br>• English isn't your daily language<br>• You can only practice 1-2 hours<br>• You're completely new to PTE format<br><br>My honest advice: Take a mock test TODAY. If you score within 5-10 points of your target, 1 week of intensive practice could work. If not, give yourself more time - failing and retaking costs $400+!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Take Free Mock Test</a>`, qr: ['Take mock test','Which plan?','Tips for quick prep'] },
+            
+            quick_prep: { kw: ['quick prep','fast preparation','short time','limited time','last minute','cramming','intensive','crash course','rapid prep','quik prep','quck prep','fst preparation','limitd time','las minute','last minut','intensiv','intnsive','craming'], msg: `Short on time? Here's my crash course advice! ⚡<br><br><strong>Focus on HIGH-IMPACT areas:</strong><br><br>1. <strong>Write From Dictation</strong> - Worth LOTS of marks, practice daily!<br><br>2. <strong>Read Aloud</strong> - Affects both reading AND speaking scores<br><br>3. <strong>Summarize Written Text</strong> - Learn the one-sentence formula<br><br>4. <strong>Essay</strong> - Use our predictions (almost 100% match!)<br><br><strong>Skip perfectionism:</strong><br>• Don't try to master everything<br>• Focus on getting "good enough" at all sections<br>• Learn templates for speaking tasks<br><br><strong>Mock tests:</strong> Take at least 2-3 to get used to timing<br><br>You got this! 💪<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn orange">Start Now</a>`, qr: ['Speaking tips','Writing tips','Predictions'] },
+            
+            pte_vs_ielts: { kw: ['pte vs ielts','ielts vs pte','pte or ielts','ielts or pte','difference between','compare ielts','which is easier','easier than ielts','better than ielts','pte vs ielst','ielts vs pet','diference between','difrence between','wich is easier','easir than ielts','betr than ielts'], msg: `Great question! Here's the honest comparison 🤔<br><br><strong>PTE advantages:</strong><br>• Computer-marked = no examiner bias<br>• Results in 48 hours (IELTS: 13 days)<br>• Can retake after just 5 days<br>• Better for non-native accents<br>• Predictions available (we have 50% match!)<br><br><strong>IELTS might be better if:</strong><br>• You struggle with computers<br>• You prefer face-to-face speaking<br>• Your target institution only accepts IELTS<br><br><strong>Which is easier?</strong><br>Most students find PTE easier because it's more predictable and you can prepare strategically. No subjective marking!<br><br>Already done IELTS? Your PTE score is usually similar or better with proper prep.<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Try PTE PRO Free</a>`, qr: ['Score comparison','How to prepare','Features'] },
+            
+            exam_format: { kw: ['exam format','test format','exam structure','test structure','how many questions','exam duration','test duration','how long is exam','sections','what sections','exam pattern','total questions','question count'], msg: `Here's the full PTE exam breakdown! 📋<br><br><strong>Total:</strong> ~2 hours, 70-80 questions<br><br><strong>Part 1: Speaking & Writing (54-67 mins)</strong><br>• Read Aloud: 6-7 questions<br>• Repeat Sentence: 10-12 questions<br>• Describe Image: 3-4 questions<br>• Re-tell Lecture: 1-2 questions<br>• Answer Short Question: 5-6 questions<br>• Summarize Written Text: 1-2 questions<br>• Write Essay: 1-2 questions<br><br><strong>Part 2: Reading (29-30 mins)</strong><br>• R&W Fill in Blanks: 5-6 questions<br>• Multiple Choice: 1-2 questions<br>• Re-order Paragraphs: 2-3 questions<br>• Reading Fill in Blanks: 4-5 questions<br><br><strong>Part 3: Listening (30-43 mins)</strong><br>• Summarize Spoken Text: 1-2 questions<br>• Multiple Choice: 2-3 questions<br>• Fill in Blanks: 2-3 questions<br>• Highlight Incorrect Words: 2-3 questions<br>• Write From Dictation: 3-4 questions<br><br>Optional 10-min break after Reading!`, qr: ['Speaking tips','Reading tips','Listening tips','Writing tips'] },
+            
+            score_validity: { kw: ['score validity','valid for','how long valid','score expire','expiry','validity period','score duration'], msg: `PTE scores are valid for <strong>2 years</strong> from the test date 📅<br><br>After 2 years, you'd need to retake if your institution or visa application requires a valid score.<br><br>Some institutions might have their own requirements (like scores within 1 year), so always double-check with them!<br><br>Pro tip: Plan your test date so your score is still valid when you'll actually need it for applications.`, qr: ['When to book exam','Score requirements'] },
+            
+            score_requirements: { kw: ['score requirement','what score','required score','need score','minimum score','score for pr','score for visa','score for university','score for nursing','score for australia','band','bands','bands needed','how many bands','what bands','how much bands'], msg: `Here are common PTE score requirements 🎯<br><br><strong>🏥 Nursing/Midwifery (AHPRA/NMBA):</strong><br>• Listening, Reading, Speaking: <strong>66</strong><br>• Writing: <strong>56</strong><br>• Can combine 2 tests within 12 months<br>• No score below 56 in any skill<br><br><strong>🎓 Australian PR (Skilled Migration):</strong><br>• 79+ in all sections = 20 points<br>• 65+ in all sections = 10 points<br><br><strong>🎒 Australian Student Visa:</strong><br>• Usually 50-58 depending on course<br><br><strong>🏫 Universities:</strong><br>• Undergraduate: Usually 50-58<br>• Postgraduate: Usually 58-65<br><br>What's your target?`, qr: ['Nursing details','Target 79+','Target 65','How to prepare'] },
+            
+            nursing_registration: { kw: ['nursing','nurse','ahpra','nmba','nursing registration','nursing board','registered nurse','nursing requirement','nursing score','nurse registration','nursing band','nursing bands','nursing pte','pte nursing','bands for nursing','score for nursing','nursing australia','nursing 65','66 for nursing','nursing sixty six','enrolled nurse','midwife','midwifery'], msg: `For <strong>Nursing/Midwifery Registration (AHPRA/NMBA)</strong> in Australia 🏥<br><br><strong>PTE Academic Requirements:</strong><br>• <strong>Listening:</strong> 66<br>• <strong>Reading:</strong> 66<br>• <strong>Speaking:</strong> 66<br>• <strong>Writing:</strong> 56<br><br>📋 <strong>Combined Test Option:</strong><br>You can combine scores from <strong>two tests within 12 months</strong><br>⚠️ No score below 56 in any skill!<br><br><strong>Tips for nursing aspirants:</strong><br>• Speaking, Listening & Reading (66) need the most focus<br>• Writing requirement (56) is lower - but don't neglect it!<br>• Practice Write From Dictation - boosts both Writing AND Listening<br>• Take mock tests to identify weak areas<br><br>92% of our nursing students pass! 💪<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Start Preparing</a>`, qr: ['Speaking tips','Listening tips','Take mock test','How long to prepare'] },
+            
+            test_centers: { kw: ['test center','test centre','where to take','exam location','exam venue','book test','pearson center','nearest center'], msg: `PTE is available at Pearson test centers worldwide! 🌍<br><br>To find centers and book:<br>1. Go to pearsonpte.com<br>2. Create an account<br>3. Search for centers near you<br>4. Pick a date and time slot<br><br>Tests are usually available almost every day in major cities. Book at least 1-2 weeks in advance to get your preferred slot.<br><br>Exam fee is around $400 AUD (varies by country).<br><br>My advice: Don't book until you're consistently scoring above your target in mock tests!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Take Mock First</a>`, qr: ['When to book','Am I ready?'] },
+            
+            exam_day: { kw: ['exam day','test day','what to expect','on the day','during exam','at the center','exam tips','test tips'], msg: `Here's what to expect on exam day! 📝<br><br><strong>Bring:</strong><br>• Valid passport (same one you registered with)<br>• That's it! No phones, watches, or notes allowed<br><br><strong>Arrive:</strong> 30 mins early for check-in<br><br><strong>At the center:</strong><br>• You'll store belongings in a locker<br>• Biometric check (palm scan or photo)<br>• You'll get noise-canceling headphones<br><br><strong>Tips:</strong><br>• Get good sleep the night before<br>• Eat a proper meal (test is 2+ hours)<br>• Don't stress if others start speaking - focus on your screen<br>• Use the optional break between sections<br><br>You've got this! 💪`, qr: ['Speaking tips','Common mistakes','Study tips'] },
+            
+            results: { kw: ['results','get results','score report','when results','how long results','check score','receive score'], msg: `PTE results are FAST! ⚡<br><br>• Usually available within <strong>48 hours</strong><br>• Sometimes even within 24 hours<br>• You'll get an email when ready<br>• Check at pearsonpte.com<br><br>Your score report shows:<br>• Overall score (10-90)<br>• Communicative skills (Listening, Reading, Speaking, Writing)<br>• Enabling skills (Grammar, Pronunciation, Spelling, etc.)<br><br>You can send scores directly to institutions for free (unlimited sends)!<br><br>Compare that to IELTS which takes 13 days 😅`, qr: ['Score requirements','Retake policy'] },
+            
+            failed: { kw: ['failed','fail','didn\'t pass','didnt pass','low score','bad score','not enough','below target','disappointing'], msg: `Hey, don't be too hard on yourself! 🤗<br><br>Failing happens, and it's NOT the end:<br><br>• You can retake after just <strong>5 days</strong><br>• Many successful students failed their first attempt<br>• Now you know exactly what to improve<br><br><strong>What to do now:</strong><br>1. Check your score report - which sections were weakest?<br>2. Focus your practice on those areas<br>3. Take mock tests to rebuild confidence<br>4. Book again when you're ready<br><br>92% of our dedicated users eventually pass. This is just a setback, not the end!<br><br>What area do you want to work on?<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Let's Practice</a>`, qr: ['Speaking help','Writing help','Take mock test'] },
+            
+            retake: { kw: ['retake','rebook','take again','try again','another attempt','resit','redo'], msg: `No problem, you can retake! 📅<br><br><strong>PTE retake rules:</strong><br>• Wait just <strong>5 days</strong> between attempts<br>• No limit on number of attempts<br>• Each attempt costs the full fee (~$400 AUD)<br><br><strong>Before you rebook:</strong><br>• Review your score report carefully<br>• Practice your weak sections intensively<br>• Take a mock test to confirm improvement<br>• Book when you're consistently hitting your target<br><br>Don't rush into retaking - proper preparation beats multiple attempts!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice First</a>`, qr: ['Weak area help','Mock tests','Study tips'] },
+            
+            negative_marking: { kw: ['negative marking','penalty','wrong answer','lose marks','deducted','minus marks'], msg: `Good news - there's <strong>NO negative marking</strong> in PTE! ✅<br><br>You won't lose points for wrong answers. So:<br>• Always attempt every question<br>• Never leave anything blank<br>• Guess if you're running out of time<br><br>The only "penalty" is for using memorized templates in essays - our Template Penalty Alert helps you avoid that!<br><br>So go ahead and take smart guesses when needed 😊`, qr: ['Template penalty','Scoring system'] },
+            
+            partial_scoring: { kw: ['partial score','partial marking','partial credit','half marks','some marks'], msg: `Yes! Many PTE tasks have <strong>partial scoring</strong> 📊<br><br>This means you can get some marks even if not perfect:<br><br>• <strong>Write From Dictation:</strong> Each correct word = 1 mark<br>• <strong>Fill in Blanks:</strong> Each correct answer = marks<br>• <strong>Repeat Sentence:</strong> Partial credit for content + fluency<br>• <strong>Summarize Written Text:</strong> Multiple scoring criteria<br><br>So even if you miss part of an answer, you'll still get credit for what's correct. Always attempt everything!`, qr: ['Scoring tips','WFD tips'] },
+            
+            templates: { kw: ['template','templates','memorize','memorise','essay template','speaking template','use template'], msg: `Templates are a bit tricky! ⚠️<br><br><strong>The truth:</strong><br>• Basic structures/frameworks are FINE<br>• Over-memorized templates can get PENALIZED<br>• Pearson's AI detects robotic, repetitive responses<br><br><strong>Safe to use:</strong><br>• Opening/closing sentence structures<br>• Transition phrases<br>• Time management frameworks<br><br><strong>Risky:</strong><br>• Word-for-word memorized essays<br>• Identical phrases used by thousands<br><br>This is why we built our <strong>Template Penalty Alert</strong> - it warns you if your response looks too memorized before you submit!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Try Template Alert</a>`, qr: ['Essay tips','Speaking tips','Features'] },
+            
+            accent: { kw: ['accent','pronunciation','native','non-native','indian accent','chinese accent','my accent','accent problem','speak like native'], msg: `Don't worry about your accent! 🗣️<br><br><strong>Good news:</strong> PTE doesn't require a "native" accent. The computer is trained on accents from all over the world!<br><br><strong>What actually matters:</strong><br>• Clear pronunciation of sounds<br>• Word stress (correct syllable emphasis)<br>• Sentence intonation (ups and downs)<br>• Fluency (smooth, not choppy)<br><br><strong>How we help:</strong><br>Our <strong>Mother Tongue Detector</strong> identifies pronunciation issues specific to YOUR native language. If you're Hindi speaker, it finds different issues than a Chinese speaker would have.<br><br>This is exclusive to PTE PRO - no other platform has this!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Check My Pronunciation</a>`, qr: ['Speaking tips','Features','Try free'] },
+            
+            notes_allowed: { kw: ['notes','note taking','write notes','erasable booklet','notepad','can i write'], msg: `Yes, you can take notes! 📝<br><br>At the test center, you'll get an <strong>erasable notepad</strong> (like a small whiteboard) and a pen.<br><br><strong>Use it for:</strong><br>• Jotting keywords during Retell Lecture<br>• Notes during Summarize Spoken Text<br>• Planning your essay structure<br>• Writing down numbers/names in listening<br><br><strong>Tips:</strong><br>• Develop a shorthand system<br>• Practice note-taking during mock tests<br>• Don't try to write everything - just keywords<br><br>You can ask for a new notepad during the test if you run out of space!`, qr: ['Listening tips','Speaking tips'] },
+            
+            breaks: { kw: ['break','breaks','rest','pause','toilet','bathroom','washroom'], msg: `Yes, there's a break! 🚻<br><br>You get an <strong>optional 10-minute break</strong> between the Reading and Listening sections.<br><br><strong>During break you can:</strong><br>• Use the bathroom<br>• Have a quick snack/water (from your locker)<br>• Rest your eyes<br><br><strong>Tips:</strong><br>• Use the bathroom BEFORE the test starts too<br>• Keep the break short - you'll lose focus if too long<br>• Stretch a bit if you're stiff<br><br>There's NO break between Speaking/Writing and Reading though, so be prepared for that first stretch!`, qr: ['Exam day tips','Test format'] },
+            
+            speaking_tips: { kw: ['speaking tip','improve speaking','speaking help','speaking section','speaking advice','speak better','spekaing tip','speking tip','speakng tip','spaking tip','improve speking','speking help','speakng help'], msg: `Here are my top Speaking tips! 🎤<br><br><strong>1. Don't pause too long</strong><br>The mic stops recording after 3 seconds of silence<br><br><strong>2. Speak at natural pace</strong><br>Not too fast, not too slow. Clarity > speed<br><br><strong>3. Don't restart</strong><br>Made a mistake? Keep going! Restarting hurts fluency score<br><br><strong>4. Use the beep</strong><br>Start speaking right after the beep, not before<br><br><strong>5. Practice with our Pitch Meter</strong><br>See your intonation in real-time<br><br><strong>Key tasks to master:</strong><br>• Read Aloud (affects reading score too!)<br>• Repeat Sentence (memory + pronunciation)<br>• Describe Image (use a template structure)<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice Speaking</a>`, qr: ['Pronunciation tips','Reading tips','Mock tests'] },
+            
+            writing_tips: { kw: ['writing tip','improve writing','writing help','writing section','writing advice','write better','essay tip','swt tip','writting tip','writng tip','wirting tip','improve writting','esay tip','essya tip'], msg: `Here are my top Writing tips! ✍️<br><br><strong>Summarize Written Text (SWT):</strong><br>• ONE sentence only (5-75 words)<br>• Use connectors: which, that, while, although<br>• Cover main points, skip examples<br>• Check grammar - it's heavily weighted<br><br><strong>Essay:</strong><br>• 200-300 words (aim for 250-280)<br>• Clear structure: intro, 2 body paragraphs, conclusion<br>• Don't use overly memorized templates<br>• Check our predictions - nearly 100% match!<br><br><strong>General tips:</strong><br>• Leave 2-3 mins for proofreading<br>• Spelling mistakes cost marks<br>• Use varied vocabulary but don't overdo it<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice Writing</a>`, qr: ['Essay predictions','Template advice','Reading tips'] },
+            
+            reading_tips: { kw: ['reading tip','improve reading','reading help','reading section','reading advice','read better','fib tip','reorder tip','readng tip','reding tip','raeding tip','improve readng','reoder tip'], msg: `Here are my top Reading tips! 📖<br><br><strong>Fill in the Blanks:</strong><br>• Read the WHOLE sentence first<br>• Look for collocations (words that go together)<br>• Check grammar agreement<br>• We have ~100% predictions for these!<br><br><strong>Re-order Paragraphs:</strong><br>• Find the topic sentence (no pronoun references)<br>• Look for linking words (however, therefore, this)<br>• Check logical flow<br><br><strong>Multiple Choice:</strong><br>• Read questions FIRST, then passage<br>• Eliminate obviously wrong options<br>• Don't overthink<br><br><strong>Time management:</strong><br>• Don't spend too long on one question<br>• Reading section is tight on time<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice Reading</a>`, qr: ['Listening tips','Predictions','Mock tests'] },
+            
+            listening_tips: { kw: ['listening tip','improve listening','listening help','listening section','listening advice','listen better','wfd tip','sst tip','listning tip','listenng tip','listneing tip','improve listning','wfd tips'], msg: `Here are my top Listening tips! 🎧<br><br><strong>Write From Dictation (MOST IMPORTANT!):</strong><br>• Worth tons of marks - practice daily!<br>• Write first letter of each word as you hear<br>• Then complete the words after audio ends<br>• Every correct word = points<br><br><strong>Summarize Spoken Text:</strong><br>• Take notes on keywords<br>• 50-70 words, 10 mins<br>• Cover main points, not details<br><br><strong>Fill in the Blanks:</strong><br>• Read ahead while listening<br>• Predict what type of word fits<br><br><strong>Highlight Incorrect Words:</strong><br>• Follow along with transcript<br>• Click words that DIFFER from audio<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice Listening</a>`, qr: ['Speaking tips','WFD practice','Mock tests'] },
+            
+            wfd_tips: { kw: ['wfd','wfd tips','wfd tip','write from dictation','dictation tips','dictation practice','wfd practice','wfd strategy'], msg: `WFD (Write From Dictation) is CRUCIAL! 📝⭐<br><br>It affects BOTH Listening AND Writing scores - worth tons of marks!<br><br><strong>Strategy:</strong><br>1. Write the <strong>first letter</strong> of each word as you hear it<br>2. Complete words after audio finishes<br>3. Check spelling carefully<br>4. Every correct word = points!<br><br><strong>Tips:</strong><br>• Practice daily - non-negotiable!<br>• We have prediction files for WFD<br>• Focus on common academic phrases<br>• Even partial sentences score marks<br><br>This is where many students lose OR gain big marks!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn orange">Practice WFD</a>`, qr: ['SST tips','Predictions','Listening section'] },
+            
+            sst_tips: { kw: ['sst','sst tips','sst tip','summarize spoken text','summarize spoken','spoken text'], msg: `SST (Summarize Spoken Text) tips! 🎧✍️<br><br>This counts toward BOTH Listening AND Writing scores!<br><br><strong>Format:</strong><br>• Listen to 60-90 second audio<br>• Write 50-70 words summary<br>• 10 minutes per question<br><br><strong>Strategy:</strong><br>1. Take notes on <strong>keywords</strong> while listening<br>2. Focus on MAIN ideas, not examples<br>3. Use your notes to write summary<br>4. Check grammar and spelling<br><br><strong>Tips:</strong><br>• We have prediction files for SST!<br>• Practice note-taking daily<br>• Don't try to write everything - key points only<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice SST</a>`, qr: ['WFD tips','Writing tips','Predictions'] },
+            
+            swt_tips: { kw: ['swt','swt tips','swt tip','summarize written text','summarize written','written text tips'], msg: `SWT (Summarize Written Text) tips! 📖✍️<br><br><strong>The Rule:</strong> ONE sentence, 5-75 words!<br><br><strong>Strategy:</strong><br>1. Read passage quickly (2 mins)<br>2. Identify MAIN idea<br>3. Use complex sentence with connectors<br>4. Check word count (aim 40-60 words)<br><br><strong>Useful connectors:</strong><br>• which, that, while, although<br>• however, therefore, moreover<br>• despite, due to, as a result<br><br><strong>Example structure:</strong><br>"The article discusses [main topic], which [detail], while also highlighting [second point]."<br><br>We have predictions for SWT!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice SWT</a>`, qr: ['Essay tips','Writing tips','Predictions'] },
+            
+            essay_tips: { kw: ['essay tips','essay tip','write essay','essay help','essay strategy','essay structure','pte essay'], msg: `Essay writing tips! ✍️<br><br><strong>Format:</strong> 200-300 words, 20 minutes<br><br><strong>Structure (stick to this!):</strong><br>• <strong>Intro:</strong> Paraphrase topic + your opinion (2-3 sentences)<br>• <strong>Body 1:</strong> First argument + example<br>• <strong>Body 2:</strong> Second argument + example<br>• <strong>Conclusion:</strong> Summarize your view (2 sentences)<br><br><strong>Tips:</strong><br>• Aim for 250-280 words<br>• DON'T use memorized templates (penalty!)<br>• We have almost 100% of essay topics in predictions!<br>• Leave 2-3 mins to proofread<br>• Spelling mistakes cost marks<br><br>Our Template Penalty Alert warns if your essay looks memorized!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn orange">Practice Essays</a>`, qr: ['SWT tips','Predictions','Template advice'] },
+            
+            common_mistakes: { kw: ['common mistake','mistake','error','avoid','wrong','problem','issue','mess up'], msg: `Here are mistakes to avoid! ⚠️<br><br><strong>Speaking:</strong><br>• Starting before the beep<br>• Long pauses (mic cuts off!)<br>• Restarting when you make a mistake<br>• Speaking too fast or mumbling<br><br><strong>Writing:</strong><br>• SWT: Writing more than one sentence<br>• Essay: Using obvious templates<br>• Not proofreading for spelling<br><br><strong>Reading:</strong><br>• Spending too long on one question<br>• Not reading the whole sentence for FIB<br><br><strong>Listening:</strong><br>• Not practicing WFD enough (biggest mistake!)<br>• Missing words because you're still writing<br><br><strong>General:</strong><br>• Not taking enough mock tests<br>• Booking exam too early<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Start Practicing</a>`, qr: ['Study tips','Mock tests','Speaking tips'] },
+            
+            self_study: { kw: ['self study','study alone','without coaching','without tutor','on my own','by myself','no teacher','home study'], msg: `Absolutely, self-study works great for PTE! 📚<br><br>In fact, most of our successful students are self-learners. Here's why PTE is perfect for self-study:<br><br>• Computer-based = consistent, predictable format<br>• Clear scoring criteria<br>• Lots of practice material available<br>• AI feedback (like ours!) replaces human tutors<br><br><strong>Self-study plan:</strong><br>1. Take a mock test to know your level<br>2. Practice 1-2 hours daily<br>3. Focus on weak areas<br>4. Take weekly mock tests to track progress<br>5. Book exam when consistently hitting target<br><br>You don't need expensive coaching - just consistent practice with good materials!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Start Self-Study</a>`, qr: ['Study tips','Which plan?','Free trial'] },
+            
+            vocabulary: { kw: ['vocabulary','vocab','words','improve vocabulary','learn words','word list','academic words'], msg: `For PTE, you don't need crazy vocabulary! 📚<br><br><strong>Focus on:</strong><br>• Academic Word List (AWL) - about 570 word families<br>• Collocations (words that go together)<br>• Common PTE topics: environment, technology, education, health<br><br><strong>Don't:</strong><br>• Memorize obscure words<br>• Use big words incorrectly (hurts your score!)<br>• Sacrifice clarity for fancy vocabulary<br><br><strong>Best way to improve:</strong><br>• Read English articles daily (BBC, Guardian)<br>• Note down new words with example sentences<br>• Practice using them in essays<br><br>Clear, correct English beats complex, incorrect English every time!`, qr: ['Writing tips','Essay help','Study tips'] },
+            
+            grammar: { kw: ['grammar','grammar help','improve grammar','grammar mistake','tenses','sentence structure'], msg: `Grammar matters in PTE but don't overthink it! 📝<br><br><strong>Focus on:</strong><br>• Subject-verb agreement (he goes, they go)<br>• Tense consistency (don't mix past and present randomly)<br>• Articles (a, an, the)<br>• Prepositions (in, on, at, for, to)<br><br><strong>For Writing:</strong><br>• Keep sentences clear, not overly complex<br>• Proofread for basic errors<br>• Use our AI feedback - it catches grammar issues<br><br><strong>For Speaking:</strong><br>• Small grammar mistakes matter less than fluency<br>• Don't pause to correct yourself<br><br>Practice with our platform and the AI will highlight your specific grammar patterns!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Get Grammar Feedback</a>`, qr: ['Writing tips','Speaking tips','Practice now'] },
+            
+            expensive: { kw: ['expensive','too much','costly','afford','cheap','cheaper','discount','coupon','promo','budget','money tight','cant afford','cannot afford','high price','lower price','expensve','expnsive','expenisve','expencive','affort','cheep','cheper','discont','buget'], msg: `I totally understand budget is a concern! 💰<br><br>Here's the thing though - compared to other PTE platforms, we're actually quite affordable. And if you think about it, one failed PTE exam costs $400+ to retake... so investing $55-110 in proper preparation can actually save you money!<br><br>But hey, you can start completely FREE! Sign up and get access to all question types with minimum 5 attempts each. No credit card needed. Try it out and see if it works for you before spending anything 😊<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Start Free</a>`, qr: ['What\'s free?','Pricing details','Why PTE PRO?'] },
+            
+            how_practice: { kw: ['how can i practice','how do i practice','how to practice','where to practice','start practice','begin practice','practice pte','how can i practise','how do i practise','how to practise','practce','pracitse','pratice','pratise','hw can i practice','hw to practice'], msg: `Great question! Here's how to get started 🚀<br><br>1. First, create a free account (takes 30 seconds)<br>2. Once you're in, you'll see all 22 question types<br>3. Pick any section - Speaking, Writing, Reading, or Listening<br>4. Start practicing! You get instant AI feedback on every answer<br><br>I'd suggest starting with a mock test to see where you stand, then focus on your weak areas. Most students practice 1-2 hours daily for best results!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Create Free Account</a>`, qr: ['Mock tests','Speaking tips','Writing tips'] },
+            
+            how_create_account: { kw: ['how can i create','how do i create','how to create account','how to register','how to sign up','how do i sign up','how can i sign up','steps to register','registration process','hw can i create','hw to create','hw to register','hw to sign up','registeration','regsiter','sing up','singup'], msg: `Super easy! Here's how 😊<br><br>1. Click the button below (or go to portal.ptepro.com.au)<br>2. Enter your email address<br>3. Create a password<br>4. That's it - you're in!<br><br>Takes literally 30 seconds. No credit card needed for the free version. You can start practicing right away!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Create Account Now</a>`, qr: ['What\'s free?','Pricing','Features'] },
+            
+            how_help: { kw: ['how will this help','how does this help','how can this help','will this help','does this work','is this helpful','benefit','why should i use','what will i get','how is this useful','hw will this help','hw does this help','benfit','benifit','usefull'], msg: `Great question! Let me tell you how PTE PRO can help you 🎯<br><br><strong>1. Know exactly what to expect</strong><br>50% of questions in your real exam come from our prediction bank. For essays, it's almost 100%!<br><br><strong>2. Find your weak spots</strong><br>Our AI analyzes your responses and tells you exactly what to improve - not just "wrong" but WHY it's wrong.<br><br><strong>3. Fix pronunciation issues</strong><br>Our Mother Tongue Detector finds accent problems specific to YOUR native language. No other platform has this!<br><br><strong>4. Practice under real conditions</strong><br>26+ mock tests that feel just like the real exam, with accurate scoring.<br><br>92% of our dedicated users pass their PTE. It works! 💪<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Try It Free</a>`, qr: ['Features','Free trial','Pricing'] },
+            
+            create_account: { kw: ['create account','sign up','signup','register','new account','join','get started','creat account','craete account','acount','acccount','singup','sing up','registr','regsiter','registeration'], msg: `Hey! Creating an account is super easy 😊<br><br>Just head to our signup page, pop in your email and create a password - that's it! Takes like 30 seconds.<br><br>Oh and the best part? It's completely free to start - no credit card needed!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Create Your Account</a>`, qr: ['Login help','Pricing','What do I get free?'] },
+            
+            login: { kw: ['login','log in','signin','sign in','password','forgot password','reset password','loign','logn','singin','sing in','pasword','passward','forgott password','forgt password','passwrd','cant login','cant log in'], msg: `No worries, I can help with that! 🔐<br><br>If you've forgotten your password, just click "Forgot Password" on the login page and we'll send you a reset link to your email. Check your spam folder too if you don't see it!<br><br>If you're still having trouble, shoot us an email at info@ptepro.com.au and we'll sort it out for you.<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Go to Login</a>`, qr: ['Create account','Contact support'] },
+            
+            pricing: { kw: ['price','cost','how much','pricing','plan','subscription','fee','$','buy','purchase','priceing','pirce','prise','priice','subcription','subscribtion','hw much','how mch','wat is the price','what is the cost'], msg: `Great question! Here's what we've got:<br><br>📅 <strong>1 Week - $55</strong><br>Perfect if your exam is coming up soon<br><br>📅 <strong>2 Weeks - $70</strong><br>A bit more time to practice<br><br>📅 <strong>1 Month - $110</strong><br>Our most popular choice - best value!<br><br>All plans give you everything - full access to 26+ mock tests, 19,500+ questions, predictions, and all our AI tools. No hidden extras!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn orange">Start Free Trial</a>`, qr: ['Free trial info','What\'s included?','Payment methods'] },
+            
+            payment: { kw: ['payment','pay','card','credit card','debit card','visa','mastercard','pay from','pay with','pay by','payemnt','paymnet','paymet','cradit card','credt card','debet card','mastercrd','can i pay','hw to pay','how to pay','pay by card','pay in cash','cash payment','pay cash'], msg: `Great question about payment! 💳<br><br><strong>We accept:</strong><br>• ✅ Credit cards (Visa, Mastercard, Amex)<br>• ✅ Debit cards<br>• ✅ Apple Pay<br>• ✅ Google Pay<br><br><strong>We don't accept:</strong><br>• ❌ Cash payments<br>• ❌ Bank transfers<br>• ❌ PayPal<br><br>All payments are processed securely through Stripe. Your card details are safe! 🔒<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Sign Up Now</a>`, qr: ['Pricing','Start free trial'] },
+            
+            cash_payment: { kw: ['cash','pay in cash','pay cash','cash payment','by cash','with cash'], msg: `Sorry, we don't accept cash payments! 💵❌<br><br>We're an online platform, so all payments are processed digitally through Stripe.<br><br><strong>You can pay with:</strong><br>• Credit cards (Visa, Mastercard, Amex)<br>• Debit cards<br>• Apple Pay<br>• Google Pay<br><br>Don't have a card? You can still use our <strong>FREE</strong> version with no payment needed!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Start Free</a>`, qr: ['Free trial','Pricing'] },
+            
+            online_classes: { kw: ['online class','online classes','live class','live classes','zoom','webinar','live session','online coaching','online tutor','virtual class','online teaching','live teaching','online course','live course'], msg: `We're a <strong>self-study platform</strong>, not live classes! 💻<br><br>Here's how PTE PRO works:<br>• Practice at your own pace, anytime 24/7<br>• Get instant AI feedback on every answer<br>• No need to schedule or wait for a teacher<br>• Study from anywhere - home, office, anywhere!<br><br><strong>Why self-study works better for PTE:</strong><br>• PTE is computer-based, so practicing on a computer is ideal<br>• You can repeat questions as many times as needed<br>• Our AI gives detailed feedback instantly<br>• 92% of our users pass without live classes!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Start Practicing</a>`, qr: ['Features','How it works','Free trial'] },
+            
+            offline_classes: { kw: ['offline class','offline classes','physical class','in person','in-person','classroom','face to face','face-to-face','coaching center','coaching centre','institute','tuition','center','centre','branch','office','visit'], msg: `We're an <strong>online-only platform</strong> - no physical classes! 🌐<br><br>PTE PRO is 100% online, which actually has big advantages:<br><br>• <strong>Practice anytime</strong> - 24/7 access, no class schedules<br>• <strong>Practice anywhere</strong> - home, cafe, wherever you have internet<br>• <strong>Save money</strong> - no travel costs, no expensive coaching fees<br>• <strong>Better for PTE</strong> - the real exam is computer-based, so online practice is ideal!<br><br>Our AI feedback is often better than human teachers for PTE because it's trained on Pearson's scoring algorithm.<br><br>92% pass rate speaks for itself! 💪<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Try It Free</a>`, qr: ['Features','Pricing','Why online is better'] },
+            
+            mobile_app: { kw: ['mobile app','app','android app','ios app','iphone app','phone app','download app','play store','app store','application'], msg: `Currently we're <strong>web-based only</strong> - no mobile app yet! 📱<br><br>But good news: our website works great on mobile browsers! Just go to <strong>portal.ptepro.com.au</strong> on your phone.<br><br><strong>Pro tip:</strong> Add it to your home screen for app-like experience:<br>• iPhone: Safari → Share → Add to Home Screen<br>• Android: Chrome → Menu → Add to Home Screen<br><br>A dedicated app is on our roadmap for the future! 🚀<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Open on Mobile</a>`, qr: ['Features','Start practicing'] },
+            
+            apple_pay: { kw: ['apple pay','applepay','aple pay','appl pay'], msg: `Yep, Apple Pay works! 🍎<br><br>We use Stripe for payments so you can just tap and pay with Apple Pay at checkout. Super quick and easy!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Sign Up Now</a>`, qr: ['Pricing','Other payment methods'] },
+            
+            google_pay: { kw: ['google pay','gpay','android pay','googl pay','gogle pay'], msg: `Yes, Google Pay is supported! 📱<br><br>We process payments through Stripe, so Google Pay works perfectly at checkout. Nice and simple!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn">Sign Up Now</a>`, qr: ['Pricing','Other payment methods'] },
+            
+            refund: { kw: ['refund','money back','cancel','refnd','refudn','cancle','cancell','mony back','get my money'], msg: `I understand - sometimes things don't work out!<br><br>You can find all the details about refunds on our policy page. But honestly, I'd recommend trying the free version first to make sure PTE PRO is right for you before paying anything 😊<br><br><a href="https://ptepro.com.au/refund-policy" target="_blank" class="cta-btn">View Refund Policy</a>`, qr: ['Try free first','Contact support'] },
+            
+            free_trial: { kw: ['free','trial','demo','try','what is free','whats free','free version','without paying','fre','freeee','tiral','traial','wats free','wat is free','withot paying','demo plan','demo price','demo cost','how much demo','how much is demo','demo subscription','free plan','free tier','try free','test free','sample','demo account'], msg: `Yes! You can try PTE PRO completely free 🎉<br><br>With a free account you get:<br>• Access to ALL 22 question types<br>• Minimum 5 attempts for every question type<br>• Full AI-powered feedback on your answers<br>• All our exclusive tools like Mother Tongue Detector<br><br>No credit card needed - just sign up and start practicing right away. It's a proper trial, not some limited demo!<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Start Free</a>`, qr: ['Create account','Pricing plans'] },
+            
+            mock_tests: { kw: ['mock','mock test','practice test','full test','how many mock','mok test','mokc test','mck test','practise test','practic test','ful test','hw many mock','how mny mock'], msg: `We've got 26+ full mock tests! 📝<br><br>Each one is 2 hours just like the real exam, covers all 22 question types, and gives you Pearson-accurate scoring so you know exactly where you stand.<br><br>Most of our successful students do at least 3-4 mocks before their real test. It really helps with timing and nerves!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Take a Mock Test</a>`, qr: ['How accurate is scoring?','Predictions'] },
+            
+            predictions: { kw: ['prediction','predict','question bank','real question','repeated','predction','predicton','perdiction','questoin bank','qestion bank','reall question','repeted','repeeted','prediction files'], msg: `This is one of our best features! 🎯<br><br><strong>We have predictions for:</strong><br>• <strong>Essay:</strong> Almost 100% match!<br>• <strong>SWT:</strong> High match rate<br>• <strong>SST:</strong> Prediction files available<br>• <strong>WFD:</strong> Prediction files available<br>• <strong>Read Aloud:</strong> Common questions<br>• <strong>Repeat Sentence:</strong> Frequently repeated<br>• <strong>Fill in Blanks:</strong> Nearly 100% match!<br><br>Overall about <strong>50% of your exam</strong> will be from our prediction bank!<br><br>We update weekly based on student reports. Huge advantage! 📈<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn orange">See Predictions</a>`, qr: ['Mock tests','Essay tips','WFD tips'] },
+            
+            scoring: { kw: ['scoring','score','accurate','pearson','7 parameter','scor','scorng','scring','accurat','acurate','pearosn','perason'], msg: `Our scoring is really accurate - it matches Pearson's algorithm! 🎯<br><br>We break down your score into 7 parameters: Grammar, Oral Fluency, Pronunciation, Spelling, Vocabulary, Written Discourse, and Content.<br><br>So you can see exactly what to improve, not just an overall number. Students tell us their mock scores are usually within 2-3 points of their real exam!`, qr: ['Take mock test','Features'] },
+            
+            why_pte_pro: { kw: ['why','better','different','compare','best','choose','wy','beter','diffrent','difrent','compre','choos','chose'], msg: `Good question! Here's what makes us different 🏆<br><br>We've built 5 AI tools that literally no one else has:<br><br>• <strong>Mother Tongue Detector</strong> - finds accent issues specific to YOUR native language<br>• <strong>Template Penalty Alert</strong> - warns you before you get penalized<br>• <strong>AI Audio Explainer</strong> - explains exactly why you lost marks<br>• <strong>Acoustic Forensics</strong> - deep analysis of your speech<br>• <strong>Visual Pitch Meter</strong> - see your intonation in real-time<br><br>Plus we have a 92% pass rate and 50% exam prediction match. Pretty solid! 💪<br><br><a href="https://portal.ptepro.com.au/signup" target="_blank" class="cta-btn teal">Try Free</a>`, qr: ['Start free trial','Pricing'] },
+            
+            features: { kw: ['feature','innovation','tool','what included','feture','featuer','feaure','inovation','innovaton','wat included','whats included'], msg: `Here's what you get with PTE PRO:<br><br>🤖 <strong>AI Tools</strong> - Mother Tongue Detector, Template Penalty Alert, AI Audio Explainer, Acoustic Forensics, Visual Pitch Meter<br><br>📚 <strong>Content</strong> - 19,508+ questions, 26+ mock tests, all 22 task types including the new 2024 ones<br><br>🎯 <strong>Predictions</strong> - 50% exam match, weekly updates<br><br>It's basically everything you need in one place!<br><br><a href="https://ptepro.com.au/features/" target="_blank" class="cta-btn">See All Features</a>`, qr: ['Pricing','Free trial'] },
+            
+            speaking: { kw: ['speaking','speak','read aloud','repeat sentence','describe image','pronunciation','spekaing','speeking','speking','speakng','spaking','red aloud','read alod','reapeat sentence','repet sentence','descirbe image','pronuncation','pronounciation','pronouciation','speaking section','speaking questions','how many speaking'], msg: `Speaking section has <strong>5 task types</strong> (~25-30 questions)! 🎤<br><br>• <strong>Read Aloud:</strong> 6-7 questions<br>• <strong>Repeat Sentence:</strong> 10-12 questions<br>• <strong>Describe Image:</strong> 3-4 questions<br>• <strong>Re-tell Lecture:</strong> 1-2 questions<br>• <strong>Answer Short Question:</strong> 5-6 questions<br><br>Our Visual Pitch Meter shows your intonation in real-time, and the Mother Tongue Detector finds pronunciation issues specific to your native language. Game changer!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice Speaking</a>`, qr: ['Speaking tips','Writing section','Listening section'] },
+            
+            writing: { kw: ['writing','write','essay','summarize written','swt','writting','writng','wirting','wrtiting','esay','essya','eassy','sumarize','summerize','summarise','writing section','writing task','writing questions','how many writing','sst','wfd'], msg: `Great question! There are <strong>4 task types</strong> that contribute to your Writing score! ✍️<br><br><strong>In Writing Section:</strong><br>• <strong>Summarize Written Text (SWT)</strong> - 1-2 questions<br>  → Write ONE sentence, 5-75 words<br>• <strong>Write Essay</strong> - 1-2 questions<br>  → 200-300 words, 20 mins each<br><br><strong>In Listening Section (also count toward Writing!):</strong><br>• <strong>Summarize Spoken Text (SST)</strong> - 1-2 questions<br>• <strong>Write From Dictation (WFD)</strong> - 3-4 questions<br><br>🎯 Good news: we have <strong>prediction files for ALL these task types!</strong> Almost 100% match for essays!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice Writing Tasks</a>`, qr: ['SWT tips','Essay tips','WFD tips','Predictions'] },
+            
+            reading: { kw: ['reading','read','fill in blank','fib','reorder','readng','reding','raeding','redaing','fil in blank','fill in blnk','reoder','re-order','reading section','reading questions','how many reading'], msg: `Reading section has <strong>5 task types</strong> (~13-18 questions)! 📖<br><br>• <strong>R&W Fill in Blanks:</strong> 5-6 questions<br>• <strong>Multiple Choice (multiple):</strong> 1-2 questions<br>• <strong>Re-order Paragraphs:</strong> 2-3 questions<br>• <strong>Reading Fill in Blanks:</strong> 4-5 questions<br>• <strong>Multiple Choice (single):</strong> 1-2 questions<br><br>We have nearly 100% prediction match for Fill in Blanks! Re-order is tricky but we have great strategies.<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice Reading</a>`, qr: ['Reading tips','Listening section','Predictions'] },
+            
+            listening: { kw: ['listening','listen','audio','dictation','wfd','sst','listning','listenng','listneing','listining','lisening','dicatation','dictaion','audoi','listening section','listening questions','how many listening'], msg: `Listening section has <strong>8 task types</strong> (~12-20 questions)! 🎧<br><br>• <strong>Summarize Spoken Text:</strong> 1-2 questions<br>• <strong>Multiple Choice (multiple):</strong> 1-2 questions<br>• <strong>Fill in the Blanks:</strong> 2-3 questions<br>• <strong>Highlight Correct Summary:</strong> 1-2 questions<br>• <strong>Multiple Choice (single):</strong> 1-2 questions<br>• <strong>Select Missing Word:</strong> 1-2 questions<br>• <strong>Highlight Incorrect Words:</strong> 2-3 questions<br>• <strong>Write From Dictation:</strong> 3-4 questions ⭐<br><br>WFD is the MOST important - worth lots of marks! Practice daily!<br><br><a href="https://portal.ptepro.com.au/signin" target="_blank" class="cta-btn">Practice Listening</a>`, qr: ['Listening tips','WFD tips','Speaking section'] },
+            
+            contact: { kw: ['contact','support','help','email','human','phone','contct','conact','cotact','suport','supprt','emial','emal','phne','talk to someone','real person'], msg: `Happy to help! Here's how to reach us 📬<br><br>Email: <strong>info@ptepro.com.au</strong><br>We usually reply within 24 hours (often much faster!)<br><br>We're based in Brisbane, Australia 🇦🇺<br><br>Or just ask me here - I can help with most questions!<br><br><a href="https://ptepro.com.au/contact-us/" target="_blank" class="cta-btn">Contact Form</a>`, qr: ['FAQs','Pricing'] },
+            
+            technical: { kw: ['technical','issue','problem','bug','error','not working','microphone','mic','loading','tecnical','techncal','techinal','isue','problm','porbelm','eror','errror','nt working','microphne','micrphone','loadng'], msg: `Oh no, sorry you're having trouble! Let me help 🔧<br><br><strong>Microphone not working?</strong><br>• Make sure you've allowed mic access in your browser<br>• Try using Chrome - it works best<br>• Check your device's mic settings<br><br><strong>Page loading slowly?</strong><br>• Clear your browser cache<br>• Try incognito/private mode<br>• Check your internet connection<br><br>If none of that works, email us at info@ptepro.com.au with details about what's happening and we'll fix it for you!`, qr: ['Contact support'] },
+            
+            greeting: { kw: ['hi','hello','hey','good morning','good afternoon','hii','hola','helo','hlelo','hellow','hai','haai','hy'], msg: `Hey there! 👋 Welcome to PTE PRO!<br><br>I'm here to help with anything - account stuff, pricing, features, study tips, whatever you need!<br><br>What can I help you with today?`, qr: ['Create account','Pricing','Why PTE PRO?','Free trial'] },
+            
+            thanks: { kw: ['thank','thanks','thank you','thx','thnk','thnks','thanku','thankss','ty','tysm'], msg: `You're welcome! 😊 Happy to help!<br><br>Good luck with your PTE prep - you've got this! 💪<br><br>Anything else you want to know?`, qr: ['Start practicing','More questions'] },
+            
+            bye: { kw: ['bye','goodbye','see you','cya','byee','bbye','goobye','goodby','gudbye','c ya'], msg: `Bye! Good luck with your studies! 📚<br><br>Come back anytime if you have more questions. All the best for your PTE! 🎯`, qr: [] },
+            
+            default: { msg: `Hmm, I'm not 100% sure about that one! 🤔<br><br>I can definitely help with:<br>• Account & login issues<br>• Pricing & payment questions<br>• Features & what's included<br>• Speaking, Writing, Reading, Listening tips<br>• Technical problems<br><br>Or you can email our team at <strong>info@ptepro.com.au</strong> - they're super helpful!`, qr: ['Create account','Pricing','Features','Contact support'] }
+        };
+
+        // State
+        let isOpen = false, initialized = false;
+
+        // Elements
+        const widget = document.getElementById('chatWidget');
+        const launcher = document.getElementById('launcherBtn');
+        const closeBtn = document.getElementById('closeBtn');
+        const messages = document.getElementById('chatMessages');
+        const input = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const tabChat = document.getElementById('tabChat');
+        const tabHelp = document.getElementById('tabHelp');
+        const chatView = document.getElementById('chatView');
+        const helpView = document.getElementById('helpView');
+        const menuBtn = document.getElementById('menuBtn');
+        const dropdown = document.getElementById('dropdownMenu');
+        const emojiBtn = document.getElementById('emojiBtn');
+        const emojiPicker = document.getElementById('emojiPicker');
+        const emojiGrid = document.getElementById('emojiGrid');
+        const clearBtn = document.getElementById('clearChatBtn');
+
+        // Init emojis
+        emojis.forEach(e => {
+            const btn = document.createElement('button');
+            btn.className = 'emoji-btn';
+            btn.textContent = e;
+            btn.onclick = (ev) => { ev.stopPropagation(); input.value += e; input.focus(); emojiPicker.classList.remove('open'); };
+            emojiGrid.appendChild(btn);
+        });
+
+        // Toggle chat
+        function toggle() {
+            isOpen = !isOpen;
+            widget.classList.toggle('open', isOpen);
+            launcher.classList.toggle('active', isOpen);
+            if (isOpen && !initialized) { init(); initialized = true; }
+            if (isOpen) setTimeout(() => input.focus(), 300);
+            closeDropdowns();
+        }
+
+        // Switch tabs
+        function switchTab(t) {
+            tabChat.classList.toggle('active', t === 'chat');
+            tabHelp.classList.toggle('active', t === 'help');
+            chatView.classList.toggle('hidden', t !== 'chat');
+            helpView.classList.toggle('active', t === 'help');
+            closeDropdowns();
+        }
+
+        function closeDropdowns() { dropdown.classList.remove('open'); emojiPicker.classList.remove('open'); }
+
+        function clearChat() {
+            messages.innerHTML = '';
+            closeDropdowns();
+            // Reset conversation memory
+            conversationMemory.history = [];
+            conversationMemory.entities = {};
+            conversationMemory.lastTopic = null;
+            conversationMemory.lastIntent = null;
+            conversationMemory.questionCount = 0;
+            console.log('🧹 Conversation memory cleared');
+            addDate();
+            setTimeout(() => addBot('Chat cleared! 🗑️ How can I help?', ['Create account','Pricing','Features']), 300);
+        }
+
+        function askQ(q) { switchTab('chat'); input.value = q; setTimeout(send, 100); }
+
+        function addDate() {
+            const d = document.createElement('div');
+            d.className = 'date-separator';
+            d.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+            messages.appendChild(d);
+        }
+
+        function init() {
+            const headerImg = document.getElementById('headerAgentImg');
+            headerImg.src = agent.img;
+            headerImg.onerror = function() { handleImgError(this); };
+            document.getElementById('headerAgentName').textContent = agent.name + ' from PTE PRO';
+            document.getElementById('onlineStatus').textContent = agent.name + ' is online';
+            addDate();
+            setTimeout(() => addBot(`Hey! 👋 I'm ${agent.name} from PTE PRO!<br><br>I'm here to help with anything you need - questions about the platform, pricing, study tips, whatever!<br><br>What can I help you with today?`, ['Create account','Pricing','Why PTE PRO?','Free trial']), 400);
+        }
+
+        function addUser(text) {
+            const d = document.createElement('div');
+            d.className = 'message user';
+            d.innerHTML = `<div class="msg-avatar user-avatar"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div><div class="msg-wrapper"><div class="msg-content">${esc(text)}</div><div class="msg-status"><svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Read</div></div>`;
+            messages.appendChild(d);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+        function addBot(text, qr = []) {
+            const d = document.createElement('div');
+            d.className = 'message bot';
+            let qrHtml = qr.length ? `<div class="quick-replies">${qr.map(r => `<button class="quick-reply">${r}</button>`).join('')}</div>` : '';
+            d.innerHTML = `<div class="msg-avatar"><img src="${agent.img}" alt="${agent.name}" onerror="handleImgError(this)"></div><div class="msg-wrapper"><div class="msg-sender">${agent.name} <span class="bot-badge">Bot</span></div><div class="msg-content">${text}${qrHtml}</div></div>`;
+            messages.appendChild(d);
+            messages.scrollTop = messages.scrollHeight;
+            d.querySelectorAll('.quick-reply').forEach(b => b.onclick = () => { input.value = b.textContent; send(); });
+        }
+
+        function showTyping() {
+            const d = document.createElement('div');
+            d.className = 'message bot'; d.id = 'typing';
+            d.innerHTML = `<div class="msg-avatar"><img src="${agent.img}" alt="${agent.name}" onerror="handleImgError(this)"></div><div class="msg-wrapper"><div class="msg-sender">${agent.name} <span class="bot-badge">Bot</span></div><div class="typing-indicator"><span></span><span></span><span></span></div></div>`;
+            messages.appendChild(d);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function hideTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+        
+        // ================================================================
+        // 🧠 AI BRAIN SYSTEM - Memory, Context, Entity Extraction, LLM Fallback
+        // ================================================================
+        
+        // AI Configuration
+        // Option 1: Use proxy server (RECOMMENDED - keeps API key secure)
+        // Option 2: Direct browser API (requires user to set their own key)
+        const AI_CONFIG = {
+            enabled: true,
+            
+            // PROXY MODE (Recommended for production)
+            // Deploy the proxy server and set this URL
+            proxyUrl: '', // e.g., 'https://your-proxy.railway.app/api/chat' or 'http://localhost:3000/api/chat'
+            
+            // DIRECT MODE (For testing only - key exposed in browser)
+            apiKey: localStorage.getItem('ptepro_ai_apikey') || '',
+            
+            model: 'claude-sonnet-4-20250514',
+            maxTokens: 300
+        };
+        
+        // Function to set proxy URL (for production)
+        function setProxyUrl(url) {
+            AI_CONFIG.proxyUrl = url;
+            localStorage.setItem('ptepro_proxy_url', url);
+            console.log('✅ Proxy URL saved! AI fallback will use:', url);
+        }
+        
+        // Load saved proxy URL
+        const savedProxyUrl = localStorage.getItem('ptepro_proxy_url');
+        if (savedProxyUrl) {
+            AI_CONFIG.proxyUrl = savedProxyUrl;
+        }
+        
+        // Function to set API key (for direct mode / testing)
+        function setAIApiKey(key) {
+            localStorage.setItem('ptepro_ai_apikey', key);
+            AI_CONFIG.apiKey = key;
+            console.log('✅ AI API key saved! Claude fallback is now enabled (direct mode).');
+        }
+        
+        function clearAIApiKey() {
+            localStorage.removeItem('ptepro_ai_apikey');
+            AI_CONFIG.apiKey = '';
+            console.log('🗑️ AI API key cleared.');
+        }
+        
+        function clearProxyUrl() {
+            localStorage.removeItem('ptepro_proxy_url');
+            AI_CONFIG.proxyUrl = '';
+            console.log('🗑️ Proxy URL cleared.');
+        }
+        
+        // Conversation Memory
+        const conversationMemory = {
+            history: [],           // Full conversation history
+            context: {},           // Extracted context (user info, preferences)
+            entities: {},          // Extracted entities (scores, time, sections)
+            lastTopic: null,       // Last discussed topic
+            lastIntent: null,      // Last detected intent
+            questionCount: 0,      // Questions in this session
+            sessionStart: Date.now()
+        };
+        
+        // Entity Extraction Patterns
+        const entityPatterns = {
+            targetScore: /(?:target|need|want|aiming|going for|require|score of)\s*(\d{2,3})/i,
+            currentScore: /(?:got|scored|have|my score is|currently at)\s*(\d{2,3})/i,
+            timeAvailable: /(\d+)\s*(day|week|month|hour)/i,
+            section: /(speaking|writing|reading|listening|swt|wfd|fib|essay|read aloud|repeat sentence|describe image)/i,
+            examDate: /(?:exam|test)\s*(?:is\s*)?(?:on|in)\s*(.+?)(?:\.|$)/i,
+            budget: /(?:budget|afford|spend)\s*(?:is\s*)?\$?(\d+)/i,
+            nativeLanguage: /(?:native|first|mother)\s*(?:language|tongue)\s*(?:is\s*)?([\w]+)/i,
+            studyHours: /(\d+)\s*(?:hour|hr)/i,
+            englishLevel: /(beginner|intermediate|advanced|basic|fluent|native)/i,
+            profession: /(nurs|engineer|doctor|teacher|accountant|it\s*professional|student)/i,
+            purpose: /(pr|permanent\s*resident|visa|immigration|university|study|work|migration|nursing\s*registration)/i
+        };
+        
+        // Extract entities from text
+        function extractEntities(text) {
+            const extracted = {};
+            
+            for (const [entity, pattern] of Object.entries(entityPatterns)) {
+                const match = text.match(pattern);
+                if (match) {
+                    extracted[entity] = match[1] || match[0];
+                    conversationMemory.entities[entity] = extracted[entity];
+                }
+            }
+            
+            // Detect sentiment
+            if (/nervous|scared|worried|anxious|stressed|afraid/i.test(text)) {
+                extracted.sentiment = 'anxious';
+            } else if (/confused|don't understand|not sure|unclear/i.test(text)) {
+                extracted.sentiment = 'confused';
+            } else if (/frustrated|angry|annoyed|upset/i.test(text)) {
+                extracted.sentiment = 'frustrated';
+            } else if (/happy|excited|great|awesome|thanks/i.test(text)) {
+                extracted.sentiment = 'positive';
+            }
+            
+            if (extracted.sentiment) {
+                conversationMemory.entities.lastSentiment = extracted.sentiment;
+            }
+            
+            return extracted;
+        }
+        
+        // Detect intent with confidence score
+        function detectIntent(text) {
+            const lower = text.toLowerCase().trim();
+            
+            // Follow-up patterns (context-dependent)
+            const followUpPatterns = [
+                { pattern: /^(yes|yeah|yep|sure|ok|okay|please|go ahead)$/i, intent: 'affirmative', confidence: 0.9 },
+                { pattern: /^(no|nope|nah|not really)$/i, intent: 'negative', confidence: 0.9 },
+                { pattern: /^(what about|how about|and|also|another)/i, intent: 'follow_up', confidence: 0.8 },
+                { pattern: /^(tell me more|more info|explain|elaborate)/i, intent: 'elaborate', confidence: 0.9 },
+                { pattern: /^(why|how come|reason)/i, intent: 'why', confidence: 0.7 },
+                { pattern: /^(which one|what do you recommend|your suggestion)/i, intent: 'recommendation', confidence: 0.85 },
+            ];
+            
+            // Check follow-up patterns first
+            for (const p of followUpPatterns) {
+                if (p.pattern.test(lower)) {
+                    return { intent: p.intent, confidence: p.confidence, isFollowUp: true };
+                }
+            }
+            
+            // Main intent detection
+            const intentPatterns = [
+                { pattern: /^(hi+|hey+|hello+|good\s*(morning|afternoon|evening)|howdy)/i, intent: 'greeting', confidence: 0.95 },
+                { pattern: /(i\s*think|i\s*thought|isn't\s*it|aren't\s*there|shouldn't|actually|are\s*you\s*sure|that's\s*not\s*right|that's\s*wrong|you're\s*wrong)/i, intent: 'questioning', confidence: 0.8 },
+                { pattern: /(how\s*many|how\s*much).*(question|task|item)/i, intent: 'task_count', confidence: 0.85 },
+                { pattern: /(nurs|ahpra|nmba|registered\s*nurse)/i, intent: 'nursing', confidence: 0.95 },
+                { pattern: /(band|bands).*(need|required|registration|score)/i, intent: 'score_requirements', confidence: 0.9 },
+                { pattern: /(how\s*much|how\s*many|what).*(band|bands)/i, intent: 'score_requirements', confidence: 0.85 },
+                { pattern: /(price|cost|how much(?!.*band)|pricing|subscription|plan\b)/i, intent: 'pricing_inquiry', confidence: 0.85 },
+                { pattern: /(free|trial|demo|without paying)/i, intent: 'free_trial', confidence: 0.85 },
+                { pattern: /(create|sign up|register|new account)/i, intent: 'create_account', confidence: 0.9 },
+                { pattern: /(login|sign in|password|forgot|reset)/i, intent: 'login_help', confidence: 0.9 },
+                { pattern: /(feature|tool|what.*included|what.*get)/i, intent: 'features', confidence: 0.8 },
+                { pattern: /(speaking|pronunciation|read aloud|repeat sentence)/i, intent: 'speaking_help', confidence: 0.85 },
+                { pattern: /(writing|essay|swt|summarize)/i, intent: 'writing_help', confidence: 0.85 },
+                { pattern: /(reading|fib|fill.*blank|reorder)/i, intent: 'reading_help', confidence: 0.85 },
+                { pattern: /(listening|wfd|dictation|sst)/i, intent: 'listening_help', confidence: 0.85 },
+                { pattern: /(mock test|practice test|full test)/i, intent: 'mock_tests', confidence: 0.9 },
+                { pattern: /(predict|prediction)/i, intent: 'predictions', confidence: 0.9 },
+                { pattern: /(how long|enough time|preparation time)/i, intent: 'time_inquiry', confidence: 0.8 },
+                { pattern: /(target|need|aiming).*(\d{2})/i, intent: 'target_score', confidence: 0.85 },
+                { pattern: /(study tip|advice|how to study|improve)/i, intent: 'study_tips', confidence: 0.8 },
+                { pattern: /(contact|support|help|human|email)/i, intent: 'contact', confidence: 0.85 },
+                { pattern: /(thank|thanks|thx|ty|cheers)/i, intent: 'gratitude', confidence: 0.95 },
+                { pattern: /(bye|goodbye|see you|later)/i, intent: 'farewell', confidence: 0.95 },
+                { pattern: /(refund|money back|cancel)/i, intent: 'refund', confidence: 0.9 },
+                { pattern: /(compare|vs|versus|difference|better)/i, intent: 'comparison', confidence: 0.75 },
+            ];
+            
+            let bestMatch = { intent: 'unknown', confidence: 0 };
+            
+            for (const p of intentPatterns) {
+                if (p.pattern.test(lower) && p.confidence > bestMatch.confidence) {
+                    bestMatch = { intent: p.intent, confidence: p.confidence, isFollowUp: false };
+                }
+            }
+            
+            return bestMatch;
+        }
+        
+        // Handle follow-up questions with context
+        function handleFollowUp(intent, entities) {
+            const lastTopic = conversationMemory.lastTopic;
+            const lastIntent = conversationMemory.lastIntent;
+            
+            if (intent.intent === 'affirmative') {
+                // User said yes to something
+                if (lastIntent === 'pricing_inquiry') {
+                    return { redirect: 'free_trial', msg: null };
+                } else if (lastIntent === 'mock_tests') {
+                    return { redirect: 'create_account', msg: null };
+                } else if (lastTopic) {
+                    return { redirect: lastTopic, msg: null };
+                }
+            }
+            
+            if (intent.intent === 'elaborate' || intent.intent === 'why') {
+                // User wants more info on last topic
+                if (lastTopic === 'pricing') {
+                    return { redirect: 'why_pte_pro', msg: null };
+                } else if (lastTopic === 'features') {
+                    return { redirect: 'scoring', msg: null };
+                }
+            }
+            
+            if (intent.intent === 'recommendation') {
+                // User wants a recommendation
+                const score = conversationMemory.entities.targetScore;
+                if (score) {
+                    if (parseInt(score) >= 79) return { redirect: 'target_79', msg: null };
+                    if (parseInt(score) >= 65) return { redirect: 'target_65', msg: null };
+                    return { redirect: 'target_50', msg: null };
+                }
+                return { redirect: 'which_plan', msg: null };
+            }
+            
+            return null;
+        }
+        
+        // Build context-aware prompt for AI fallback
+        function buildAIPrompt(userMessage) {
+            const mem = conversationMemory;
+            const recentHistory = mem.history.slice(-6).map(h => `${h.role}: ${h.content}`).join('\n');
+            
+            let contextInfo = '';
+            if (Object.keys(mem.entities).length > 0) {
+                contextInfo = '\nKnown about this user:\n';
+                if (mem.entities.targetScore) contextInfo += `- Target score: ${mem.entities.targetScore}\n`;
+                if (mem.entities.timeAvailable) contextInfo += `- Time available: ${mem.entities.timeAvailable}\n`;
+                if (mem.entities.section) contextInfo += `- Interested in: ${mem.entities.section}\n`;
+                if (mem.entities.lastSentiment) contextInfo += `- Current mood: ${mem.entities.lastSentiment}\n`;
+                if (mem.entities.englishLevel) contextInfo += `- English level: ${mem.entities.englishLevel}\n`;
+            }
+            
+            return `You are a friendly customer support assistant for PTE PRO, an AI-powered PTE Academic exam preparation platform.
+
+Key facts about PTE PRO:
+- Pricing: 1 week ($55), 2 weeks ($70), 1 month ($110)
+- Free trial: Access to all 22 question types with minimum 5 attempts each, no credit card needed
+- Features: 26+ mock tests, 19,500+ questions, AI scoring, Mother Tongue Detector, Template Penalty Alert, Visual Pitch Meter
+- Predictions: 50% exam match, nearly 100% for essays
+- Pass rate: 92% of dedicated users pass
+- Support email: info@ptepro.com.au
+- Website: portal.ptepro.com.au
+
+${contextInfo}
+
+Recent conversation:
+${recentHistory || 'No previous messages'}
+
+Current user message: ${userMessage}
+
+Instructions:
+- Be friendly, helpful, and conversational (not robotic)
+- Keep responses concise (2-4 sentences usually)
+- If they seem anxious/nervous, be reassuring
+- Suggest relevant next steps or offer to explain more
+- Use emojis sparingly but naturally
+- If you don't know something specific, suggest contacting support`;
+        }
+        
+        // Call Claude API as fallback (supports proxy or direct mode)
+        async function callAIFallback(userMessage) {
+            if (!AI_CONFIG.enabled) {
+                console.log('🤖 AI fallback disabled');
+                return null;
+            }
+            
+            // Determine which mode to use
+            const useProxy = !!AI_CONFIG.proxyUrl;
+            const useDirectApi = !!AI_CONFIG.apiKey;
+            
+            if (!useProxy && !useDirectApi) {
+                console.log('🔑 No AI configured. Set proxy URL or API key. Type /ai for help.');
+                return null;
+            }
+            
+            try {
+                let response, data;
+                
+                if (useProxy) {
+                    // PROXY MODE - Call your backend server
+                    console.log('🤖 Calling AI via proxy...');
+                    response = await fetch(AI_CONFIG.proxyUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            message: userMessage,
+                            context: {
+                                entities: conversationMemory.entities,
+                                history: conversationMemory.history.slice(-4)
+                            }
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        console.log('Proxy error:', response.status, errorData.error || '');
+                        return null;
+                    }
+                    
+                    data = await response.json();
+                    
+                    if (data.success && data.message) {
+                        console.log('🤖 AI response via proxy received!');
+                        return {
+                            msg: data.message.replace(/\n/g, '<br>'),
+                            qr: ['Tell me more', 'Pricing', 'Features', 'Contact support'],
+                            source: 'ai'
+                        };
+                    }
+                } else {
+                    // DIRECT MODE - Call Anthropic API directly (requires CORS header)
+                    console.log('🤖 Calling Claude API directly...');
+                    response = await fetch("https://api.anthropic.com/v1/messages", {
+                        method: "POST",
+                        headers: { 
+                            "Content-Type": "application/json",
+                            "x-api-key": AI_CONFIG.apiKey,
+                            "anthropic-version": "2023-06-01",
+                            "anthropic-dangerous-direct-browser-access": "true"
+                        },
+                        body: JSON.stringify({
+                            model: AI_CONFIG.model,
+                            max_tokens: AI_CONFIG.maxTokens,
+                            messages: [
+                                { role: "user", content: buildAIPrompt(userMessage) }
+                            ]
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.log('AI API error:', response.status, errorText);
+                        return null;
+                    }
+                    
+                    data = await response.json();
+                    const aiResponse = data.content?.[0]?.text;
+                    
+                    if (aiResponse) {
+                        console.log('🤖 AI response received!');
+                        return {
+                            msg: aiResponse.replace(/\n/g, '<br>'),
+                            qr: ['Tell me more', 'Pricing', 'Features', 'Contact support'],
+                            source: 'ai'
+                        };
+                    }
+                }
+            } catch (error) {
+                console.log('AI error:', error.message);
+            }
+            return null;
+        }
+        
+        // Add to conversation memory
+        function addToMemory(role, content, topic = null, intent = null) {
+            conversationMemory.history.push({
+                role,
+                content,
+                timestamp: Date.now(),
+                topic,
+                intent
+            });
+            
+            // Keep only last 20 messages
+            if (conversationMemory.history.length > 20) {
+                conversationMemory.history = conversationMemory.history.slice(-20);
+            }
+            
+            if (topic) conversationMemory.lastTopic = topic;
+            if (intent) conversationMemory.lastIntent = intent;
+            if (role === 'user') conversationMemory.questionCount++;
+        }
+        
+        // Generate personalized response based on context
+        function personalizeResponse(response, entities) {
+            let msg = response.msg;
+            
+            // Add context-aware intros based on sentiment
+            if (entities.sentiment === 'anxious' && !msg.includes('worry')) {
+                msg = `I can sense you might be a bit nervous, and that's totally normal! 💪<br><br>` + msg;
+            } else if (entities.sentiment === 'frustrated') {
+                msg = `I understand this can be frustrating. Let me help! <br><br>` + msg;
+            }
+            
+            // Personalize based on target score
+            const score = conversationMemory.entities.targetScore;
+            if (score && msg.includes('target') && !msg.includes(score)) {
+                msg = msg.replace(/targeting \d+/gi, `targeting ${score}`);
+            }
+            
+            return { ...response, msg };
+        }
+        
+        // Unanswered questions tracker
+        function saveUnansweredQuestion(question) {
+            try {
+                let unanswered = JSON.parse(localStorage.getItem('ptepro_unanswered') || '[]');
+                const entry = {
+                    question: question,
+                    timestamp: new Date().toISOString(),
+                    count: 1
+                };
+                // Check if similar question exists
+                const existing = unanswered.findIndex(q => q.question.toLowerCase() === question.toLowerCase());
+                if (existing >= 0) {
+                    unanswered[existing].count++;
+                    unanswered[existing].timestamp = entry.timestamp;
+                } else {
+                    unanswered.unshift(entry);
+                }
+                // Keep only last 100 questions
+                unanswered = unanswered.slice(0, 100);
+                localStorage.setItem('ptepro_unanswered', JSON.stringify(unanswered));
+                console.log('📝 Unanswered question logged:', question);
+            } catch (e) {
+                console.log('Could not save unanswered question:', e);
+            }
+        }
+        
+        function getUnansweredQuestions() {
+            try {
+                return JSON.parse(localStorage.getItem('ptepro_unanswered') || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+        
+        function showAdminPanel() {
+            const questions = getUnansweredQuestions();
+            const mem = conversationMemory;
+            const aiMode = AI_CONFIG.proxyUrl ? '🔒 Proxy' : (AI_CONFIG.apiKey ? '⚠️ Direct' : '❌ Off');
+            const aiColor = AI_CONFIG.proxyUrl ? '#22c55e' : (AI_CONFIG.apiKey ? '#f59e0b' : '#ef4444');
+            const aiBg = AI_CONFIG.proxyUrl ? '#dcfce7' : (AI_CONFIG.apiKey ? '#fef3c7' : '#fee2e2');
+            
+            let html = `<div id="adminPanel" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:99999;overflow:auto;padding:20px;">
+                <div style="max-width:700px;margin:0 auto;background:white;border-radius:12px;padding:20px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+                        <h2 style="margin:0;color:#1e293b;">🧠 AI Brain Admin Panel</h2>
+                        <button onclick="document.getElementById('adminPanel').remove()" style="background:#ef4444;color:white;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;">Close</button>
+                    </div>
+                    
+                    <!-- Memory Stats -->
+                    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px;">
+                        <div style="background:#dbeafe;padding:15px;border-radius:10px;text-align:center;">
+                            <div style="font-size:1.5rem;font-weight:bold;color:#2563eb;">${mem.history.length}</div>
+                            <div style="font-size:0.8rem;color:#64748b;">Messages</div>
+                        </div>
+                        <div style="background:#dcfce7;padding:15px;border-radius:10px;text-align:center;">
+                            <div style="font-size:1.5rem;font-weight:bold;color:#22c55e;">${Object.keys(mem.entities).length}</div>
+                            <div style="font-size:0.8rem;color:#64748b;">Entities</div>
+                        </div>
+                        <div style="background:#fef3c7;padding:15px;border-radius:10px;text-align:center;">
+                            <div style="font-size:1.5rem;font-weight:bold;color:#f59e0b;">${mem.questionCount}</div>
+                            <div style="font-size:0.8rem;color:#64748b;">Questions</div>
+                        </div>
+                        <div style="background:#fee2e2;padding:15px;border-radius:10px;text-align:center;">
+                            <div style="font-size:1.5rem;font-weight:bold;color:#ef4444;">${questions.length}</div>
+                            <div style="font-size:0.8rem;color:#64748b;">Unanswered</div>
+                        </div>
+                        <div style="background:${aiBg};padding:15px;border-radius:10px;text-align:center;">
+                            <div style="font-size:0.9rem;font-weight:bold;color:${aiColor};">${aiMode}</div>
+                            <div style="font-size:0.8rem;color:#64748b;">AI Mode</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Current Context -->
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:15px;margin-bottom:20px;">
+                        <h3 style="margin:0 0 10px 0;font-size:1rem;color:#1e293b;">🎯 Current Context</h3>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:0.85rem;">
+                            <div><strong>Last Topic:</strong> ${mem.lastTopic || 'None'}</div>
+                            <div><strong>Last Intent:</strong> ${mem.lastIntent || 'None'}</div>
+                            ${mem.entities.targetScore ? `<div><strong>Target Score:</strong> ${mem.entities.targetScore}</div>` : ''}
+                            ${mem.entities.section ? `<div><strong>Section Interest:</strong> ${mem.entities.section}</div>` : ''}
+                            ${mem.entities.timeAvailable ? `<div><strong>Time Available:</strong> ${mem.entities.timeAvailable}</div>` : ''}
+                            ${mem.entities.lastSentiment ? `<div><strong>Sentiment:</strong> ${mem.entities.lastSentiment}</div>` : ''}
+                        </div>
+                    </div>
+                    
+                    <!-- Tabs -->
+                    <div style="display:flex;gap:10px;margin-bottom:15px;">
+                        <button onclick="showAdminTab('unanswered')" id="tabUnans" style="background:#2563eb;color:white;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;">❓ Unanswered (${questions.length})</button>
+                        <button onclick="showAdminTab('history')" id="tabHist" style="background:#e2e8f0;color:#475569;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;">📜 History</button>
+                        <button onclick="showAdminTab('entities')" id="tabEnt" style="background:#e2e8f0;color:#475569;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;">📦 Entities</button>
+                    </div>
+                    
+                    <!-- Unanswered Tab -->
+                    <div id="adminTabUnanswered" style="max-height:300px;overflow-y:auto;">
+                        <div style="margin-bottom:10px;">
+                            <button onclick="localStorage.removeItem('ptepro_unanswered');document.getElementById('adminPanel').remove();showAdminPanel();" style="background:#f59e0b;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.8rem;">Clear All</button>
+                            <button onclick="copyUnansweredToClipboard()" style="background:#64748b;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.8rem;margin-left:5px;">Copy All</button>
+                        </div>
+                        ${questions.length === 0 ? '<p style="color:#94a3b8;text-align:center;padding:30px;">No unanswered questions! 🎉</p>' : 
+                        questions.map((q, i) => `<div style="background:white;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+                            <span style="color:#1e293b;font-size:0.9rem;">"${q.question}"</span>
+                            <span style="background:#ef4444;color:white;font-size:0.7rem;padding:2px 8px;border-radius:10px;">${q.count}x</span>
+                        </div>`).join('')}
+                    </div>
+                    
+                    <!-- History Tab -->
+                    <div id="adminTabHistory" style="max-height:300px;overflow-y:auto;display:none;">
+                        ${mem.history.length === 0 ? '<p style="color:#94a3b8;text-align:center;padding:30px;">No conversation history yet</p>' :
+                        mem.history.slice().reverse().map(h => `<div style="background:${h.role==='user'?'#dbeafe':'#f0fdf4'};border-radius:8px;padding:10px;margin-bottom:6px;">
+                            <div style="font-size:0.7rem;color:#64748b;margin-bottom:4px;">${h.role.toUpperCase()} ${h.topic ? '• '+h.topic : ''}</div>
+                            <div style="font-size:0.85rem;color:#1e293b;">${h.content.substring(0,100)}${h.content.length>100?'...':''}</div>
+                        </div>`).join('')}
+                    </div>
+                    
+                    <!-- Entities Tab -->
+                    <div id="adminTabEntities" style="max-height:300px;overflow-y:auto;display:none;">
+                        ${Object.keys(mem.entities).length === 0 ? '<p style="color:#94a3b8;text-align:center;padding:30px;">No entities extracted yet</p>' :
+                        Object.entries(mem.entities).map(([k,v]) => `<div style="background:white;border:1px solid #e2e8f0;border-radius:8px;padding:10px;margin-bottom:6px;display:flex;justify-content:space-between;">
+                            <span style="color:#64748b;font-size:0.85rem;">${k}</span>
+                            <span style="color:#1e293b;font-weight:500;font-size:0.85rem;">${v}</span>
+                        </div>`).join('')}
+                    </div>
+                    
+                    <div style="margin-top:15px;padding-top:15px;border-top:1px solid #e2e8f0;">
+                        <a href="pte-pro-chatbot-admin.html" target="_blank" style="color:#2563eb;font-size:0.9rem;">🔗 Open Full Training Center</a>
+                    </div>
+                </div>
+            </div>`;
+            document.body.insertAdjacentHTML('beforeend', html);
+        }
+        
+        function showAdminTab(tab) {
+            document.getElementById('adminTabUnanswered').style.display = tab === 'unanswered' ? 'block' : 'none';
+            document.getElementById('adminTabHistory').style.display = tab === 'history' ? 'block' : 'none';
+            document.getElementById('adminTabEntities').style.display = tab === 'entities' ? 'block' : 'none';
+            document.getElementById('tabUnans').style.background = tab === 'unanswered' ? '#2563eb' : '#e2e8f0';
+            document.getElementById('tabUnans').style.color = tab === 'unanswered' ? 'white' : '#475569';
+            document.getElementById('tabHist').style.background = tab === 'history' ? '#2563eb' : '#e2e8f0';
+            document.getElementById('tabHist').style.color = tab === 'history' ? 'white' : '#475569';
+            document.getElementById('tabEnt').style.background = tab === 'entities' ? '#2563eb' : '#e2e8f0';
+            document.getElementById('tabEnt').style.color = tab === 'entities' ? 'white' : '#475569';
+        }
+        
+        function copyUnansweredToClipboard() {
+            const questions = getUnansweredQuestions();
+            const text = questions.map(q => `"${q.question}" (asked ${q.count}x)`).join('\n');
+            navigator.clipboard.writeText(text).then(() => alert('Copied to clipboard!')).catch(() => alert('Could not copy'));
+        }
+        
+        // Admin shortcut: Ctrl+Shift+A or type "/admin" in chat
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+                e.preventDefault();
+                showAdminPanel();
+            }
+        });
+
+        function findResp(text) {
+            const lower = text.toLowerCase().trim();
+            
+            // Admin command
+            if (lower === '/admin' || lower === 'admin') {
+                showAdminPanel();
+                return { msg: `Admin panel opened! 👨‍💻<br><br>For the full training center, open the admin page:<br><a href="pte-pro-chatbot-admin.html" target="_blank" class="cta-btn">Open Training Center</a>`, qr: [] };
+            }
+            
+            // Memory command - show what the bot knows about this conversation
+            if (lower === '/memory' || lower === '/context') {
+                const mem = conversationMemory;
+                const entities = Object.entries(mem.entities).map(([k,v]) => `• ${k}: ${v}`).join('<br>');
+                return { 
+                    msg: `🧠 <strong>What I Remember About You:</strong><br><br>${entities || 'Nothing yet - keep chatting!'}<br><br><strong>Last Topic:</strong> ${mem.lastTopic || 'None'}<br><strong>Messages in session:</strong> ${mem.history.length}<br><strong>Questions asked:</strong> ${mem.questionCount}`,
+                    qr: ['Clear memory', 'Continue chatting']
+                };
+            }
+            
+            // Clear memory command
+            if (lower === 'clear memory' || lower === '/clearmemory') {
+                conversationMemory.entities = {};
+                conversationMemory.lastTopic = null;
+                conversationMemory.lastIntent = null;
+                return { msg: `Memory cleared! 🧹 I've forgotten what we discussed. Let's start fresh!`, qr: ['Pricing', 'Features', 'Help me prepare'] };
+            }
+            
+            // Debug command - show detailed matching info
+            if (lower === '/debug') {
+                const hasKey = AI_CONFIG.apiKey ? 'Yes ✅' : 'No ❌';
+                const hasProxy = AI_CONFIG.proxyUrl ? 'Yes ✅' : 'No ❌';
+                const aiMode = AI_CONFIG.proxyUrl ? 'Proxy' : (AI_CONFIG.apiKey ? 'Direct' : 'Disabled');
+                return { 
+                    msg: `🔧 <strong>Debug Mode</strong><br><br>
+                    <strong>AI Mode:</strong> ${aiMode}<br>
+                    <strong>Proxy URL:</strong> ${hasProxy}<br>
+                    <strong>API Key:</strong> ${hasKey}<br>
+                    <strong>Memory:</strong> ${conversationMemory.history.length} messages<br>
+                    <strong>Entities:</strong> ${Object.keys(conversationMemory.entities).length} extracted<br>
+                    <strong>Custom Responses:</strong> ${Object.keys(JSON.parse(localStorage.getItem('ptepro_custom_responses')||'{}')).length}<br>
+                    <strong>Custom Intents:</strong> ${JSON.parse(localStorage.getItem('ptepro_custom_intents')||'[]').length}<br>
+                    <strong>Unanswered:</strong> ${getUnansweredQuestions().length}<br><br>
+                    <em>Commands: /admin, /memory, /ai</em>`,
+                    qr: ['Show memory', '/admin', '/ai']
+                };
+            }
+            
+            // AI configuration command
+            if (lower === '/ai' || lower === '/apikey') {
+                const hasKey = AI_CONFIG.apiKey ? 'Yes ✅' : 'No ❌';
+                const hasProxy = AI_CONFIG.proxyUrl ? 'Yes ✅' : 'No ❌';
+                const mode = AI_CONFIG.proxyUrl ? '🔒 Proxy (secure)' : (AI_CONFIG.apiKey ? '⚠️ Direct (testing)' : '❌ Not configured');
+                return {
+                    msg: `🤖 <strong>AI Fallback Configuration</strong><br><br>
+                    <strong>Current Mode:</strong> ${mode}<br>
+                    <strong>Proxy URL:</strong> ${hasProxy}<br>
+                    <strong>Direct API Key:</strong> ${hasKey}<br><br>
+                    <strong>Option 1 - Proxy (Recommended):</strong><br>
+                    <code>setProxyUrl("https://your-server.com/api/chat")</code><br><br>
+                    <strong>Option 2 - Direct (Testing only):</strong><br>
+                    <code>setAIApiKey("sk-ant-...")</code><br><br>
+                    Run commands in browser console (F12)`,
+                    qr: ['Test AI', 'Back to chat']
+                };
+            }
+            
+            // Test AI command
+            if (lower === 'test ai' || lower === '/testai') {
+                if (!AI_CONFIG.apiKey) {
+                    return {
+                        msg: `❌ No API key set!<br><br>To test AI fallback, first set your API key.<br>Open browser console (F12) and run:<br><code>setAIApiKey("your-key-here")</code>`,
+                        qr: ['/ai', 'How to get key']
+                    };
+                }
+                // Force AI response
+                return { msg: 'Testing AI...', qr: [], forceAI: true, testQuery: 'Say hello and introduce yourself as the PTE PRO assistant in 2 sentences.' };
+            }
+            
+            // =====================
+            // CHECK CUSTOM RESPONSES FIRST (from Admin Panel)
+            // =====================
+            try {
+                const customResponses = JSON.parse(localStorage.getItem('ptepro_custom_responses') || '{}');
+                const customIntents = JSON.parse(localStorage.getItem('ptepro_custom_intents') || '[]');
+                
+                // Check custom intents (highest priority)
+                for (const intent of customIntents.sort((a,b) => (b.priority||50) - (a.priority||50))) {
+                    try {
+                        const regex = new RegExp(intent.pattern, 'i');
+                        if (regex.test(lower) && customResponses[intent.target]) {
+                            console.log('✅ Matched custom intent:', intent.pattern);
+                            return customResponses[intent.target];
+                        }
+                    } catch (e) {}
+                }
+                
+                // Check custom keyword matches
+                let customBest = null, customScore = 0;
+                for (const [id, r] of Object.entries(customResponses)) {
+                    if (!r.kw) continue;
+                    let s = 0;
+                    for (const kw of r.kw) {
+                        if (lower.includes(kw.toLowerCase())) {
+                            s += kw.length;
+                            if (new RegExp('\\b' + kw.toLowerCase() + '\\b').test(lower)) s += 5;
+                        }
+                    }
+                    if (s > customScore) { customScore = s; customBest = r; }
+                }
+                
+                if (customBest && customScore >= 3) {
+                    console.log('✅ Matched custom response, score:', customScore);
+                    return customBest;
+                }
+            } catch (e) {
+                console.log('Error loading custom responses:', e);
+            }
+            
+            // =====================
+            // CHECK BUILT-IN INTENT PATTERNS
+            // =====================
+            const intents = [
+                { pattern: /demo|trial|free.*(plan|version|account|price|cost)|try.*free/i, topic: 'free_trial' },
+                { pattern: /how.*(create|make|register|sign.*up|open).*(account)?/i, topic: 'how_create_account' },
+                { pattern: /how.*(practice|practise|start|begin|use)/i, topic: 'how_practice' },
+                { pattern: /how.*(help|benefit|useful|work)/i, topic: 'how_help' },
+                { pattern: /(1|one)\s*week.*(enough|sufficient|ok|fine|work)/i, topic: 'one_week_enough' },
+                { pattern: /(1|one)\s*month.*(enough|sufficient|ok|fine|work)/i, topic: 'one_month_enough' },
+                { pattern: /how\s*(long|much\s*time|many\s*(days|weeks))/i, topic: 'how_long_prepare' },
+                { pattern: /(which|what|best|recommend).*(plan|package|subscription)/i, topic: 'which_plan' },
+                { pattern: /(target|need|want|aiming|require).*79/i, topic: 'target_79' },
+                { pattern: /(target|need|want|aiming|require).*65/i, topic: 'target_65' },
+                { pattern: /(target|need|want|aiming|require).*50/i, topic: 'target_50' },
+                { pattern: /cash|pay.*(cash)|cash.*(pay|accept)/i, topic: 'cash_payment' },
+                { pattern: /(online|live|zoom|virtual|webinar).*(class|classes|session|coaching|tutor|course|teaching)/i, topic: 'online_classes' },
+                { pattern: /(offline|physical|in.?person|face.?to.?face|classroom|coaching.*(center|centre)|institute|branch|visit)/i, topic: 'offline_classes' },
+                { pattern: /(mobile|android|ios|iphone|phone).*(app)|download.*app|app.*(store|download)|play\s*store/i, topic: 'mobile_app' },
+                { pattern: /pay.*(card|credit|debit|visa|master|online|method)|card.*(pay|accept)|(can|do).*(pay|accept).*(card|credit|debit)/i, topic: 'payment' },
+                { pattern: /apple\s*pay/i, topic: 'apple_pay' },
+                { pattern: /google\s*pay|gpay/i, topic: 'google_pay' },
+                { pattern: /(price|pricing|cost|how\s*much|fee|subscription)(?!.*(card|cash|pay))/i, topic: 'pricing' },
+                { pattern: /(login|log\s*in|sign\s*in|password|forgot|reset)/i, topic: 'login' },
+                { pattern: /(create|sign\s*up|register|new).*(account)/i, topic: 'create_account' },
+                { pattern: /(mock|practice)\s*(test|exam)/i, topic: 'mock_tests' },
+                { pattern: /predict/i, topic: 'predictions' },
+                { pattern: /(speak|speaking|pronunciation|read\s*aloud|repeat\s*sentence)/i, topic: 'speaking' },
+                { pattern: /(writ|essay|swt|summarize\s*written)/i, topic: 'writing' },
+                { pattern: /\bwfd\b|write\s*from\s*dictation/i, topic: 'wfd_tips' },
+                { pattern: /\bsst\b|summarize\s*spoken/i, topic: 'sst_tips' },
+                { pattern: /\bswt\b.*tip|summarize\s*written.*tip/i, topic: 'swt_tips' },
+                { pattern: /essay\s*tip|essay\s*help|essay\s*strateg/i, topic: 'essay_tips' },
+                { pattern: /(listen|wfd|dictation)/i, topic: 'listening' },
+                { pattern: /(read|reading|fib|fill.*blank|reorder)/i, topic: 'reading' },
+                { pattern: /(new|beginner|first\s*time|what\s*is\s*pte|about\s*pte)/i, topic: 'new_to_pte' },
+                { pattern: /(pte|ielts).*(vs|or|versus|compare|difference)/i, topic: 'pte_vs_ielts' },
+                { pattern: /(why|better|different|choose).*pte\s*pro/i, topic: 'why_pte_pro' },
+                { pattern: /(feature|tool|innovation|what.*included)/i, topic: 'features' },
+                { pattern: /(contact|support|email|help|human|phone)/i, topic: 'contact' },
+                { pattern: /(technical|issue|problem|bug|error|not\s*working|mic)/i, topic: 'technical' },
+                { pattern: /(expensive|costly|afford|cheap|discount|budget)/i, topic: 'expensive' },
+                { pattern: /(refund|money\s*back|cancel)/i, topic: 'refund' },
+                { pattern: /(score|scoring|accurate|pearson)/i, topic: 'scoring' },
+                { pattern: /(exam\s*day|test\s*day|what\s*to\s*expect)/i, topic: 'exam_day' },
+                { pattern: /(result|score\s*report|when.*result)/i, topic: 'results' },
+                { pattern: /(fail|didn.t\s*pass|low\s*score)/i, topic: 'failed' },
+                { pattern: /(retake|try\s*again|rebook)/i, topic: 'retake' },
+                { pattern: /(nervous|scared|anxious|worried|stress)/i, topic: 'feeling_nervous' },
+                { pattern: /(template|memorize)/i, topic: 'templates' },
+                { pattern: /(accent|pronunciation|native)/i, topic: 'accent' },
+                { pattern: /(negative\s*marking|penalty|wrong\s*answer)/i, topic: 'negative_marking' },
+                { pattern: /(partial\s*score|partial\s*mark)/i, topic: 'partial_scoring' },
+                { pattern: /(notes|note\s*taking|notepad)/i, topic: 'notes_allowed' },
+                { pattern: /(break|rest|toilet|bathroom)/i, topic: 'breaks' },
+                { pattern: /(self\s*study|without\s*coaching|by\s*myself)/i, topic: 'self_study' },
+                { pattern: /(vocabulary|vocab|words)/i, topic: 'vocabulary' },
+                { pattern: /(grammar|tense|sentence\s*structure)/i, topic: 'grammar' },
+                { pattern: /(speaking\s*tip|improve\s*speaking)/i, topic: 'speaking_tips' },
+                { pattern: /(writing\s*tip|improve\s*writing)/i, topic: 'writing_tips' },
+                { pattern: /(reading\s*tip|improve\s*reading)/i, topic: 'reading_tips' },
+                { pattern: /(listening\s*tip|improve\s*listening)/i, topic: 'listening_tips' },
+                { pattern: /(common\s*mistake|avoid|error)/i, topic: 'common_mistakes' },
+                { pattern: /(study\s*tip|advice|how\s*to\s*study)/i, topic: 'study_tips' },
+                { pattern: /(when.*book|schedule.*exam|ready.*exam)/i, topic: 'when_book_exam' },
+                { pattern: /(can\s*i\s*pass|will\s*i\s*pass|possible.*pass)/i, topic: 'can_i_pass' },
+                { pattern: /(test\s*center|where.*take|exam.*location)/i, topic: 'test_centers' },
+                { pattern: /(nurs|ahpra|nmba|registered\s*nurse)/i, topic: 'nursing_registration' },
+                { pattern: /(band|bands).*(need|required|nursing|registration|score)/i, topic: 'nursing_registration' },
+                { pattern: /(how\s*much|how\s*many|what).*(band|bands)/i, topic: 'score_requirements' },
+                { pattern: /(score.*requirement|what\s*score|minimum\s*score)/i, topic: 'score_requirements' },
+                { pattern: /(score.*valid|validity|expire)/i, topic: 'score_validity' },
+                { pattern: /(exam\s*format|test\s*format|how\s*many\s*question)/i, topic: 'exam_format' },
+                { pattern: /(quick\s*prep|crash\s*course|last\s*minute|short\s*time)/i, topic: 'quick_prep' },
+                { pattern: /(how.*you|how.*doing|how.*going)/i, topic: 'how_are_you' },
+                { pattern: /(who.*you|are.*you.*bot|are.*you.*human|real\s*person)/i, topic: 'who_are_you' },
+                { pattern: /good\s*morning|^morning$/i, topic: 'good_morning' },
+                { pattern: /good\s*night|^night$/i, topic: 'good_night' },
+                { pattern: /^(hi+|hey+|hello+|hola|hai)$/i, topic: 'greeting' },
+                { pattern: /^(ok+|okay|alright|got\s*it|understood|cool|nice|great|awesome|perfect)$/i, topic: 'ok_thanks' },
+                { pattern: /(thank|thanks|thx|ty)/i, topic: 'thanks' },
+                { pattern: /^(bye+|goodbye|see\s*you|cya)$/i, topic: 'bye' },
+                { pattern: /(just\s*browsing|just\s*looking|checking\s*out)/i, topic: 'just_browsing' },
+                { pattern: /(my\s*progress|am\s*i\s*ready|how.*prep)/i, topic: 'how_is_prep' },
+            ];
+            
+            // Check intent patterns first
+            for (const intent of intents) {
+                if (intent.pattern.test(lower)) {
+                    if (kb[intent.topic]) {
+                        return kb[intent.topic];
+                    }
+                }
+            }
+            
+            // Fallback to keyword matching
+            let best = null, score = 0;
+            for (const [k, v] of Object.entries(kb)) {
+                if (k === 'default' || !v.kw) continue;
+                let s = 0;
+                v.kw.forEach(w => { 
+                    if (lower.includes(w)) {
+                        // Give more weight to longer matches and exact word matches
+                        s += w.length;
+                        if (lower === w || new RegExp('\\b' + w + '\\b').test(lower)) {
+                            s += 5;
+                        }
+                    }
+                });
+                if (s > score) { score = s; best = v; }
+            }
+            
+            // If no good match found, save as unanswered
+            if (!best || score < 3) {
+                saveUnansweredQuestion(text);
+                return { ...kb.default, useAI: true }; // Signal to try AI fallback
+            }
+            return best;
+        }
+        
+        // Smart fallback when AI API is not available
+        function getSmartFallback(text, entities, intent) {
+            const lower = text.toLowerCase();
+            
+            // Try to give a contextual response even without AI
+            if (intent.intent === 'pricing_inquiry' || /price|cost|money|pay/i.test(lower)) {
+                return kb.pricing;
+            }
+            if (/help|support|contact|email/i.test(lower)) {
+                return kb.contact;
+            }
+            if (/start|begin|how to|get started/i.test(lower)) {
+                return kb.how_practice;
+            }
+            if (entities.targetScore) {
+                const score = parseInt(entities.targetScore);
+                if (score >= 79) return kb.target_79;
+                if (score >= 65) return kb.target_65;
+                return kb.target_50;
+            }
+            if (entities.section) {
+                const section = entities.section.toLowerCase();
+                if (section.includes('speak')) return kb.speaking;
+                if (section.includes('writ')) return kb.writing;
+                if (section.includes('read')) return kb.reading;
+                if (section.includes('listen')) return kb.listening;
+            }
+            
+            // Return enhanced default
+            return {
+                msg: `Hmm, I'm not 100% sure about that specific question! 🤔<br><br>Here's what I can help you with:<br>• <strong>Pricing & Plans</strong> - subscription info<br>• <strong>PTE Sections</strong> - Speaking, Writing, Reading, Listening<br>• <strong>Study Tips</strong> - how to prepare effectively<br>• <strong>Score Requirements</strong> - for nursing, PR, visa<br><br>Or contact our team at <strong>info@ptepro.com.au</strong> for specific questions!<br><br>What would you like to know about?`,
+                qr: ['Pricing', 'Study tips', 'Score requirements', 'Contact support']
+            };
+        }
+        
+        // Main response handler with AI brain
+        async function getSmartResponse(text) {
+            // 1. Extract entities from user message
+            const entities = extractEntities(text);
+            console.log('🔍 Extracted entities:', entities);
+            
+            // 2. Detect intent
+            const intent = detectIntent(text);
+            console.log('🎯 Detected intent:', intent);
+            
+            // 3. First check rule-based for special commands
+            let response = findResp(text);
+            
+            // Handle force AI test
+            if (response.forceAI && response.testQuery) {
+                console.log('🧪 Force AI test...');
+                const aiResponse = await callAIFallback(response.testQuery);
+                if (aiResponse) {
+                    return aiResponse;
+                } else {
+                    return { msg: '❌ AI test failed. Check console for errors.', qr: ['/ai'] };
+                }
+            }
+            
+            // If it's a command response, return it directly
+            if (response.msg && (text.startsWith('/') || ['admin', 'clear memory', 'test ai'].includes(text.toLowerCase()))) {
+                return response;
+            }
+            
+            // 4. Handle specific intents that need special routing
+            if (intent.intent === 'nursing' && intent.confidence >= 0.9) {
+                console.log('🏥 Nursing intent detected, routing to nursing_registration');
+                if (kb.nursing_registration) {
+                    const nursingResponse = personalizeResponse(kb.nursing_registration, entities);
+                    addToMemory('assistant', nursingResponse.msg, 'nursing_registration', 'nursing');
+                    return nursingResponse;
+                }
+            }
+            
+            // Handle questioning/correction intent
+            if (intent.intent === 'questioning' && intent.confidence >= 0.75) {
+                console.log('❓ User is questioning/correcting - checking context');
+                const lastTopic = conversationMemory.lastTopic;
+                
+                // Check what they're questioning about
+                if (/writing|essay|swt|sst|wfd/i.test(text)) {
+                    return {
+                        msg: `You're right to ask! There are actually <strong>4 task types</strong> that affect your Writing score! 📝<br><br><strong>Writing Section:</strong><br>• SWT (Summarize Written Text): 1-2 questions<br>• Essay: 1-2 questions<br><br><strong>Listening Section (also scores Writing!):</strong><br>• SST (Summarize Spoken Text): 1-2 questions<br>• WFD (Write From Dictation): 3-4 questions<br><br>We have prediction files for ALL of these! 🎯`,
+                        qr: ['SWT tips', 'Essay tips', 'WFD tips', 'SST tips']
+                    };
+                }
+                if (/speaking/i.test(text)) {
+                    return {
+                        msg: `Let me clarify the Speaking section 🎤<br><br>There are <strong>5 task types</strong> with varying numbers of questions:<br>• Read Aloud: 6-7 questions<br>• Repeat Sentence: 10-12 questions<br>• Describe Image: 3-4 questions<br>• Re-tell Lecture: 1-2 questions<br>• Answer Short Question: 5-6 questions<br><br>Total: around 25-30 speaking items!`,
+                        qr: ['Speaking tips', 'Other sections']
+                    };
+                }
+                if (/reading/i.test(text)) {
+                    return {
+                        msg: `Let me clarify the Reading section 📖<br><br>There are <strong>5 task types</strong>:<br>• Reading & Writing FIB: 5-6 questions<br>• Multiple Choice (multiple): 1-2 questions<br>• Re-order Paragraphs: 2-3 questions<br>• Reading FIB: 4-5 questions<br>• Multiple Choice (single): 1-2 questions<br><br>Total: around 13-18 reading items!`,
+                        qr: ['Reading tips', 'Other sections']
+                    };
+                }
+                if (/listening/i.test(text)) {
+                    return {
+                        msg: `Let me clarify the Listening section 🎧<br><br>There are <strong>8 task types</strong>:<br>• Summarize Spoken Text: 1-2 questions<br>• Multiple Choice (multiple): 1-2 questions<br>• Fill in the Blanks: 2-3 questions<br>• Highlight Correct Summary: 1-2 questions<br>• Multiple Choice (single): 1-2 questions<br>• Select Missing Word: 1-2 questions<br>• Highlight Incorrect Words: 2-3 questions<br>• Write From Dictation: 3-4 questions<br><br>WFD is the most important - practice it daily!`,
+                        qr: ['Listening tips', 'WFD tips', 'Other sections']
+                    };
+                }
+                
+                // Generic questioning response
+                if (lastTopic && kb[lastTopic]) {
+                    return {
+                        msg: `I appreciate you double-checking! 🤔 Let me make sure I give you accurate info.<br><br>What specifically would you like me to clarify?`,
+                        qr: ['Writing section', 'Speaking section', 'Reading section', 'Listening section']
+                    };
+                }
+            }
+            
+            if (intent.intent === 'score_requirements' && intent.confidence >= 0.85) {
+                // Check if nursing is mentioned
+                if (/nurs/i.test(text) && kb.nursing_registration) {
+                    const nursingResp = personalizeResponse(kb.nursing_registration, entities);
+                    addToMemory('assistant', nursingResp.msg, 'nursing_registration', 'score_requirements');
+                    return nursingResp;
+                }
+                if (kb.score_requirements) {
+                    const scoreResp = personalizeResponse(kb.score_requirements, entities);
+                    addToMemory('assistant', scoreResp.msg, 'score_requirements', 'score_requirements');
+                    return scoreResp;
+                }
+            }
+            
+            // 4. Check for follow-up handling
+            if (intent.isFollowUp) {
+                const followUp = handleFollowUp(intent, entities);
+                if (followUp && followUp.redirect && kb[followUp.redirect]) {
+                    console.log('↩️ Follow-up redirect to:', followUp.redirect);
+                    const followUpResp = personalizeResponse(kb[followUp.redirect], entities);
+                    addToMemory('assistant', followUpResp.msg, followUp.redirect, intent.intent);
+                    return followUpResp;
+                }
+            }
+            
+            // 5. Try rule-based matching first
+            response = findResp(text);
+            
+            // 6. If no match, try AI fallback first, then smart fallback
+            if (response.useAI) {
+                console.log('🤖 No rule match, trying AI fallback...');
+                const aiResponse = await callAIFallback(text);
+                if (aiResponse) {
+                    addToMemory('assistant', aiResponse.msg, 'ai_response', intent.intent);
+                    return aiResponse;
+                }
+                
+                // AI not available or failed, use smart fallback
+                console.log('💡 Using smart fallback...');
+                response = getSmartFallback(text, entities, intent);
+            }
+            
+            // 7. Personalize and return response
+            response = personalizeResponse(response, entities);
+            
+            // 8. Determine topic for memory
+            let topic = null;
+            for (const [key, val] of Object.entries(kb)) {
+                if (val === response || val.msg === response.msg) {
+                    topic = key;
+                    break;
+                }
+            }
+            
+            addToMemory('assistant', response.msg, topic, intent.intent);
+            return response;
+        }
+
+        async function send() {
+            const text = input.value.trim();
+            if (!text) return;
+            
+            // Add to memory
+            addToMemory('user', text);
+            
+            addUser(text);
+            input.value = '';
+            closeDropdowns();
+            showTyping();
+            
+            // Get smart response (may include AI call)
+            try {
+                const response = await getSmartResponse(text);
+                hideTyping();
+                addBot(response.msg, response.qr || []);
+                
+                // Show AI indicator if response was from AI
+                if (response.source === 'ai') {
+                    console.log('✨ Response from AI brain');
+                }
+            } catch (error) {
+                console.error('Response error:', error);
+                hideTyping();
+                addBot(kb.default.msg, kb.default.qr);
+            }
+        }
+
+        // Events
+        launcher.onclick = toggle;
+        closeBtn.onclick = toggle;
+        tabChat.onclick = () => switchTab('chat');
+        tabHelp.onclick = () => switchTab('help');
+        sendBtn.onclick = send;
+        input.onkeypress = e => { if (e.key === 'Enter') send(); };
+        menuBtn.onclick = e => { e.stopPropagation(); dropdown.classList.toggle('open'); emojiPicker.classList.remove('open'); };
+        emojiBtn.onclick = e => { e.stopPropagation(); emojiPicker.classList.toggle('open'); dropdown.classList.remove('open'); };
+        clearBtn.onclick = clearChat;
+        document.querySelectorAll('.help-card').forEach(c => c.onclick = () => askQ(c.dataset.question));
+        document.onclick = e => {
+            if (!menuBtn.contains(e.target)) dropdown.classList.remove('open');
+            if (!emojiBtn.contains(e.target)) emojiPicker.classList.remove('open');
+        };
+    </script>
+</body>
+</html>
